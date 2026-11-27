@@ -41,7 +41,6 @@ import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.math.abs
-import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 
 class Vilkårsvurderingsteg(
     private val id: UUID,
@@ -137,6 +136,8 @@ class Vilkårsvurderingsteg(
     }
 
     override fun nyPeriode(periode: KravgrunnlagSammenligning.Forskjell.NyPeriode) {
+        if (vurderinger.any { it.periode().overlapper(periode.periode) }) return
+
         val forrigePeriode = vurderinger
             .lastOrNull { it.periode() < periode.periode }
             ?.takeIf { it.vurdering.underliggendeVurdering() is ForårsaketAvBruker.IkkeVurdert }
@@ -217,20 +218,6 @@ class Vilkårsvurderingsteg(
     }
 
     fun tilFrontendDto() = vurderinger.tilFrontendDto()
-
-    fun tilForeldetVilkårsvurderingDto(perioder: List<Datoperiode>): List<VilkaarsvurderingDto> {
-        return perioder.map { periode ->
-            VilkaarsvurderingDto(
-                id = id,
-                fom = periode.fom,
-                tom = periode.tom,
-                delbarePerioder = emptyList(),
-                valg = VilkaarsvurderingForeldetDto(),
-                endringIKravgrunnlag = null,
-                tilbakeført = null,
-            )
-        }
-    }
 
     private fun slåSammenPerioder(
         kravgrunnlag: KravgrunnlagHendelse,

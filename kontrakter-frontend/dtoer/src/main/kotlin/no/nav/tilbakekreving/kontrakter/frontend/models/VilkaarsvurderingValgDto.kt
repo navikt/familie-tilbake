@@ -14,5 +14,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
     JsonSubTypes.Type(value = ForaarsaketAvMottakerDto::class, name = "forårsaket_av_mottaker"),
     JsonSubTypes.Type(value = GodTroDto::class, name = "god_tro"),
     JsonSubTypes.Type(value = VilkaarsvurderingIkkeVurdertDto::class, name = "ikke_vurdert"),
+    JsonSubTypes.Type(value = VilkaarsvurderingForeldetDto::class, name = "foreldet"),
 )
 sealed interface VilkaarsvurderingValgDto
