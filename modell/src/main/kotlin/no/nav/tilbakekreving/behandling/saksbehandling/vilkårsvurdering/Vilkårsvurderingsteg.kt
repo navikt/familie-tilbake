@@ -41,6 +41,7 @@ import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.math.abs
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 
 class Vilkårsvurderingsteg(
     private val id: UUID,
@@ -92,9 +93,14 @@ class Vilkårsvurderingsteg(
     internal fun vurder(
         periode: Datoperiode,
         vurdering: ForårsaketAvBruker,
+        sporing: Sporing,
     ) {
-        val funnetVurdering = vurderinger.single { it.vurdering !is ForårsaketAvBruker.KopiertVurdering && it.periode().overlapper(periode) }.id
-        vurder(funnetVurdering, vurdering)
+        val funnetVurdering = vurderinger.singleOrNull { it.vurdering !is ForårsaketAvBruker.KopiertVurdering && it.periode().overlapper(periode) }
+            ?: throw ModellFeil.UgyldigOperasjonException(
+                melding = "Fant ingen Vilkårsvurderingsperiode for periode $periode. Perioden kan være foreldet",
+                sporing = sporing,
+            )
+        vurder(funnetVurdering.id, vurdering)
     }
 
     internal fun vurder(
@@ -211,6 +217,20 @@ class Vilkårsvurderingsteg(
     }
 
     fun tilFrontendDto() = vurderinger.tilFrontendDto()
+
+    fun tilForeldetVilkårsvurderingDto(perioder: List<Datoperiode>): List<VilkaarsvurderingDto> {
+        return perioder.map { periode ->
+            VilkaarsvurderingDto(
+                id = id,
+                fom = periode.fom,
+                tom = periode.tom,
+                delbarePerioder = emptyList(),
+                valg = VilkaarsvurderingForeldetDto(),
+                endringIKravgrunnlag = null,
+                tilbakeført = null,
+            )
+        }
+    }
 
     private fun slåSammenPerioder(
         kravgrunnlag: KravgrunnlagHendelse,

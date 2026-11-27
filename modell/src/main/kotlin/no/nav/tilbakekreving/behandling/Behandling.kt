@@ -86,10 +86,12 @@ import no.nav.tilbakekreving.kontrakter.beregning.Vedtaksresultat
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
 import no.nav.tilbakekreving.kontrakter.frontend.models.FaktaDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FaktaOmFeilutbetalingDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.ForeldetPeriodeDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ForhaandsvarselResponseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.MomentDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.OppdagetDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.OppdaterFaktaPeriodeDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.PeriodeDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.PeriodeInfoDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.SammenslaaingDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.TilbakekrevingRevurderingDto
@@ -102,6 +104,8 @@ import no.nav.tilbakekreving.kontrakter.periode.Datoperiode.Companion.overordnet
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.RelevantMomentTypeGodTro
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.SærligGrunnType
+import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
+import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.tekst.slåSammen
 import no.nav.tilbakekreving.tilstand.Tilstand
@@ -761,7 +765,7 @@ class Behandling internal constructor(
             vurdering: ForårsaketAvBruker,
         ) {
             validerBehandlingstatus(vilkårsvurderingsteg, context.klokke)
-            vilkårsvurderingsteg.vurder(periode, vurdering)
+            vilkårsvurderingsteg.vurder(periode, vurdering, sporingsinformasjon())
             oppdaterBehandler(context)
 
             context.logg(Behandlingsloggstype.VILKÅRSVURDERING_VURDERT)
@@ -1034,11 +1038,13 @@ class Behandling internal constructor(
     }
 
     fun vilkårsvurderingDto(lesecontext: LesContext): VilkaarDto {
-        val beregning = lagBeregning().beregn()
+        val beregning = lagBeregning()
+        val foreldetPerioder = foreldelsesteg.foreldetPerioder()
+        val beregnedePerioder = beregning.beregn()
         return VilkaarDto(
-            vilkårsperioder = vilkårsvurderingsteg.tilFrontendDto().map { vurdering ->
-                tilVilkaarsperiodeDto(vurdering, beregning)
-            },
+            vilkårsperioder = (vilkårsvurderingsteg.tilFrontendDto() + vilkårsvurderingsteg.tilForeldetVilkårsvurderingDto(foreldetPerioder))
+                .sortedBy { it.fom }
+                .map { vurdering -> tilVilkaarsperiodeDto(vurdering, beregnedePerioder) },
             ferdigvurdert = vilkårsvurderingsteg.erFullstendig(lesecontext.klokke),
             tilbakeført = vilkårsvurderingsteg.trengerNyVurdering()?.frontendDto,
             momenterSærligeGrunner = SærligGrunnType.entries.map { MomentDto(moment = it.name, beskrivelse = it.navn) },
@@ -1047,6 +1053,15 @@ class Behandling internal constructor(
                 KanUnnlates4xRettsgebyr.KanUnnlates.Ja -> true
                 KanUnnlates4xRettsgebyr.KanUnnlates.Nei -> false
                 KanUnnlates4xRettsgebyr.KanUnnlates.Usikkert -> throw ModellFeil.UgyldigOperasjonException("Trenger spesifisering av år for rettsgebyr i fakta-steget", sporingsinformasjon())
+            },
+            foreldetPeriode = foreldetPerioder.takeIf { it.isNotEmpty() }?.let { perioder ->
+                ForeldetPeriodeDto(
+                    periode = PeriodeDto(
+                        fom = perioder.minOf { it.fom },
+                        tom = perioder.maxOf { it.tom },
+                    ),
+                    feilutbetaltBeløp = beregning.foreldetFeilutbetaltBeløp().toInt(),
+                )
             },
         )
     }
