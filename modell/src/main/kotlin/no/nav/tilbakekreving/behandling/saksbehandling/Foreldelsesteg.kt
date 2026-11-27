@@ -20,9 +20,12 @@ import no.nav.tilbakekreving.entities.ForeldelsesvurderingType
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kontrakter.foreldelse.Foreldelsesvurderingstype
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning.OverordnetSammendrag
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -267,10 +270,19 @@ class Foreldelsesteg(
 
         fun erForeldet(): Boolean
 
+        fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell
+
         class IkkeForeldet(override val begrunnelse: String) : Vurdering {
             override fun kanOverstyresAutomatisk() = false
 
             override fun erForeldet() = false
+
+            override fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell {
+                return KravgrunnlagSammenligning.Forskjell.NyPeriode(
+                    periode = periode,
+                    nyttBeløp = beløp,
+                )
+            }
 
             override fun tilEntity(): ForeldelsesvurderingEntity {
                 return ForeldelsesvurderingEntity(
@@ -288,6 +300,13 @@ class Foreldelsesteg(
             override fun kanOverstyresAutomatisk() = true
 
             override fun erForeldet() = false
+
+            override fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell {
+                return KravgrunnlagSammenligning.Forskjell.NyPeriode(
+                    periode = periode,
+                    nyttBeløp = beløp,
+                )
+            }
 
             override fun tilEntity(): ForeldelsesvurderingEntity {
                 return ForeldelsesvurderingEntity(
@@ -307,6 +326,13 @@ class Foreldelsesteg(
             override fun kanOverstyresAutomatisk() = true
 
             override fun erForeldet() = false
+
+            override fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell {
+                return KravgrunnlagSammenligning.Forskjell.NyPeriode(
+                    periode = periode,
+                    nyttBeløp = beløp,
+                )
+            }
 
             override fun tilEntity(): ForeldelsesvurderingEntity {
                 return ForeldelsesvurderingEntity(
@@ -348,6 +374,13 @@ class Foreldelsesteg(
 
             override fun erForeldet() = false
 
+            override fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell {
+                return KravgrunnlagSammenligning.Forskjell.NyPeriode(
+                    periode = periode,
+                    nyttBeløp = beløp,
+                )
+            }
+
             override fun tilEntity(): ForeldelsesvurderingEntity {
                 return ForeldelsesvurderingEntity(
                     type = ForeldelsesvurderingType.TILLEGGSFRIST,
@@ -371,6 +404,13 @@ class Foreldelsesteg(
             override fun kanOverstyresAutomatisk() = false
 
             override fun erForeldet() = true
+
+            override fun tilForskjell(periode: Datoperiode, beløp: BigDecimal): KravgrunnlagSammenligning.Forskjell {
+                return KravgrunnlagSammenligning.Forskjell.FjernetPeriode(
+                    periode = periode,
+                    beløp = beløp,
+                )
+            }
 
             override fun tilEntity(): ForeldelsesvurderingEntity {
                 return ForeldelsesvurderingEntity(
