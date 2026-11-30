@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test
 class BrevHistorikkTest {
     @Test
     fun `tom brevhistorikk`() {
-        BrevHistorikk(mutableListOf()).alleSendteDokumenter() shouldBe emptyList()
+        BrevHistorikk(mutableListOf()).alleSendteVedtaksbrev() shouldBe emptyList()
     }
 
     @Test
-    fun `sendte varselbrev og vedtaksbrev i samme historikk`() {
+    fun `varselbrev og flere vedtaksbrev i samme historikk når kun vedtaksbrev hentes`() {
         val klokke = KlokkeStub(10.januar(2025))
         val varselbrev = Varselbrev.opprett(
             ansvarligSaksbehandlerIdent = SAKSBEHANDLER_IDENT,
@@ -28,25 +28,27 @@ class BrevHistorikkTest {
         )
         varselbrev.brevSendt("journalpost-varsel", "dokument-varsel")
         klokke.settTid(11.januar(2025))
-        val vedtaksbrev = Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
-        vedtaksbrev.brevSendt("journalpost-vedtak", "dokument-vedtak")
+        val førsteVedtaksbrev = Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
+        førsteVedtaksbrev.brevSendt("journalpost-vedtak-1", "dokument-vedtak-1")
+        klokke.settTid(12.januar(2025))
+        val andreVedtaksbrev = Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
+        andreVedtaksbrev.brevSendt("journalpost-vedtak-2", "dokument-vedtak-2")
         val historikk = BrevHistorikk(mutableListOf())
         historikk.lagre(varselbrev)
-        historikk.lagre(vedtaksbrev)
+        historikk.lagre(førsteVedtaksbrev)
+        historikk.lagre(andreVedtaksbrev)
         historikk.lagre(Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG))
 
-        val dokumenter = historikk.alleSendteDokumenter()
-
-        dokumenter shouldBe listOf(
-            DokumentInfoDto(
-                brevSendt = 10.januar(2025),
-                journalpostId = "journalpost-varsel",
-                dokumentId = "dokument-varsel",
-            ),
+        historikk.alleSendteVedtaksbrev() shouldBe listOf(
             DokumentInfoDto(
                 brevSendt = 11.januar(2025),
-                journalpostId = "journalpost-vedtak",
-                dokumentId = "dokument-vedtak",
+                journalpostId = "journalpost-vedtak-1",
+                dokumentId = "dokument-vedtak-1",
+            ),
+            DokumentInfoDto(
+                brevSendt = 12.januar(2025),
+                journalpostId = "journalpost-vedtak-2",
+                dokumentId = "dokument-vedtak-2",
             ),
         )
     }
@@ -56,6 +58,6 @@ class BrevHistorikkTest {
         val historikk = BrevHistorikk(mutableListOf())
         historikk.lagre(Vedtaksbrev.opprett(KlokkeStub(10.januar(2025)), Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG))
 
-        historikk.alleSendteDokumenter() shouldBe emptyList()
+        historikk.alleSendteVedtaksbrev() shouldBe emptyList()
     }
 }

@@ -73,21 +73,37 @@ class VedtakDokumentGammelModellTest : OppslagSpringRunnerTest() {
         val annenFagsak = fagsakRepository.insert(Testdata.fagsak())
         val behandlingPåAnnenFagsak = opprettBehandling(annenFagsak.id, nyttVedtakId())
         brevsporingRepository.insert(
-            Testdata.lagBrevsporing(førsteBehandling, journalpostId = "journalpost-1", dokumentId = "dokument-1"),
+            Testdata.lagBrevsporing(førsteBehandling, journalpostId = "journalpost-1", dokumentId = "dokument-1", brevtype = Brevtype.VEDTAK),
         )
         brevsporingRepository.insert(
             Testdata.lagBrevsporing(
                 førsteBehandling,
                 journalpostId = "journalpost-2",
                 dokumentId = "dokument-2",
+                brevtype = Brevtype.VEDTAK,
+            ),
+        )
+        brevsporingRepository.insert(
+            Testdata.lagBrevsporing(
+                førsteBehandling,
+                journalpostId = "journalpost-varsel",
+                dokumentId = "dokument-varsel",
+                brevtype = Brevtype.VARSEL,
+            ),
+        )
+        brevsporingRepository.insert(
+            Testdata.lagBrevsporing(
+                førsteBehandling,
+                journalpostId = "journalpost-henleggelse",
+                dokumentId = "dokument-henleggelse",
                 brevtype = Brevtype.HENLEGGELSE,
             ),
         )
         brevsporingRepository.insert(
-            Testdata.lagBrevsporing(annenBehandling, journalpostId = "journalpost-3", dokumentId = "dokument-3"),
+            Testdata.lagBrevsporing(annenBehandling, journalpostId = "journalpost-3", dokumentId = "dokument-3", brevtype = Brevtype.VEDTAK),
         )
         brevsporingRepository.insert(
-            Testdata.lagBrevsporing(behandlingPåAnnenFagsak, journalpostId = "journalpost-4", dokumentId = "dokument-4"),
+            Testdata.lagBrevsporing(behandlingPåAnnenFagsak, journalpostId = "journalpost-4", dokumentId = "dokument-4", brevtype = Brevtype.VEDTAK),
         )
 
         val response = vedtakDokumentController.dokumentHentVedtaksdokumenter(GODKJENT, vedtakId.toString())
