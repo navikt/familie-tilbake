@@ -54,7 +54,7 @@ class OppdragClientRestMock : OppdragRestClient {
             melding = "OK",
             kravgrunnlag = KravgrunnlagDetaljerDto(
                 kodeHjemmel = "22-15",
-                renterBeregnes = true,
+                renterBeregnes = false,
                 kravgrunnlagId = kravgrunnlagId.toLong(),
                 enhetAnsvarlig = "",
                 enhetBehandl = "",

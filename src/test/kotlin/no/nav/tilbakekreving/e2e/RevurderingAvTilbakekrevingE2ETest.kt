@@ -25,6 +25,7 @@ import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
 import no.nav.tilbakekreving.kontrakter.frontend.models.EtterKlageDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FeilutbetaltBelopEndretDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.NyPeriodeDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.RevurderingsinstansDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.TilbakekrevingRevurderingDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.TilbakekrevingRevurderingsarsakDto
@@ -36,6 +37,7 @@ import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
 import no.nav.tilbakekreving.saksbehandlerContext
 import no.nav.tilbakekreving.test.FellesTestdata.BESLUTTER_IDENT
 import no.nav.tilbakekreving.test.FellesTestdata.SAKSBEHANDLER_IDENT
+import no.nav.tilbakekreving.test.februar
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.util.kroner
 import org.junit.jupiter.api.Test
@@ -43,7 +45,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.TestPropertySource
-import java.math.BigDecimal
 import java.math.BigInteger
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -88,6 +89,67 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
                     begrunnelse = "Begrunnelse for revurdering",
                 ),
             )
+        }
+    }
+
+    @Test
+    fun `revurdering av avsluttet behandling med ny periode fra Oppdrag`() {
+        val fagsystemId = KravgrunnlagGenerator.nextPaddedId(6)
+        val opprinneligPeriode = 1.januar(2021) til 31.januar(2021)
+        val februarPeriode = 1.februar(2021) til 28.februar(2021)
+        val opprinneligBehandlingId = gjørBehandlingKlarTilRevurdering(
+            fagsystemId = fagsystemId,
+            ekstraPerioder = listOf(KravgrunnlagGenerator.standardPeriode(februarPeriode, feilutbetaltBeløp = 2000.kroner)),
+        )
+
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingOpprettRevurdering(
+                behandlingId = opprinneligBehandlingId,
+                revurderingDto = TilbakekrevingRevurderingDto(
+                    revurderingsarsak = FeilutbetaltBelopEndretDto(
+                        instans = RevurderingsinstansDto.Førsteinstansen,
+                        begrunnelse = "Ny periode i kravgrunnlaget",
+                    ),
+                ),
+            )
+        }
+
+        val revurderingBehandlingId = behandlingIdFor(FagsystemDTO.TS, fagsystemId).shouldNotBeNull()
+
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingController.hentBehandling(revurderingBehandlingId).data.shouldNotBeNull {
+                status shouldBe Behandlingsstatus.UTREDES
+                type shouldBe Behandlingstype.REVURDERING_TILBAKEKREVING
+                endretKravgrunnlag.shouldNotBeNull {
+                    gammeltBeløp shouldBe 3000
+                    nyttBeløp shouldBe 5000
+                    gammelPeriode shouldBe opprinneligPeriode
+                    nyPeriode shouldBe (opprinneligPeriode.fom til 28.februar(2021))
+                    endringer.forOne {
+                        it shouldBe NyPeriodeDto(februarPeriode.fom, februarPeriode.tom, 2000)
+                    }
+                }
+            }
+            behandlingController.hentBehandling(opprinneligBehandlingId).data.shouldNotBeNull {
+                status shouldBe Behandlingsstatus.AVSLUTTET
+                type shouldBe Behandlingstype.TILBAKEKREVING
+                endretKravgrunnlag.shouldBeNull()
+            }
+
+            behandlingApiController.behandlingBenyttNyesteKravgrunnlag(revurderingBehandlingId)
+
+            behandlingApiController.behandlingFakta(revurderingBehandlingId.toString()).body.shouldNotBeNull {
+                feilutbetaling.beløp shouldBe 5000
+                perioder shouldHaveSize 2
+                perioder.forOne {
+                    (it.fom til it.tom) shouldBe opprinneligPeriode
+                    it.feilutbetaltBeløp shouldBe 3000
+                }
+                perioder.forOne {
+                    (it.fom til it.tom) shouldBe februarPeriode
+                    it.feilutbetaltBeløp shouldBe 2000
+                }
+            }
         }
     }
 
@@ -288,7 +350,11 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         vedtaksbrevData.hovedavsnitt.forklaring shouldBe HOVEDAVSNITT_REVURDERING
     }
 
-    private fun gjørBehandlingKlarTilRevurdering(fagsystemId: String, vedtakId: String = KravgrunnlagGenerator.nextPaddedId(6)): UUID {
+    private fun gjørBehandlingKlarTilRevurdering(
+        fagsystemId: String,
+        vedtakId: String = KravgrunnlagGenerator.nextPaddedId(6),
+        ekstraPerioder: List<KravgrunnlagGenerator.Tilbakekrevingsperiode> = emptyList(),
+    ): UUID {
         val eksisterendePeriode = 1.januar(2021) til 31.januar(2021)
         val kravgrunnlagId = KravgrunnlagGenerator.nextPaddedId(6)
         val periode = KravgrunnlagGenerator.standardPeriode(eksisterendePeriode, feilutbetaltBeløp = 3000.kroner)
@@ -331,27 +397,27 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         }
         oppdragRestClient.mockHentKravgrunnlag(
             kravgrunnlagId = kravgrunnlagId.toBigInteger(),
-            perioder = listOf(
+            perioder = (listOf(periode) + ekstraPerioder).map { periode ->
                 DetaljerPeriodeDto(
                     periodeFom = periode.periode.fom,
                     periodeTom = periode.periode.tom,
-                    belopSkattMnd = periode.beløpSkattMnd,
+                    belopSkattMnd = periode.beløpSkattMnd.setScale(2),
                     posteringer = periode.tilbakekrevingsbeløp.map { beløp ->
                         DetaljerPosteringDto(
                             kodeKlasse = beløp.klassekode.osNavn(),
                             typeKlasse = beløp.typeKlasse.name,
-                            belopOpprinneligUtbetalt = beløp.beløpOpprinneligUtbetalt,
-                            belopNy = BigDecimal(10000),
-                            belopTilbakekreves = beløp.beløpTilbakekreves,
-                            belopUinnkrevd = beløp.beløpUinnkrevd,
-                            skattProsent = beløp.skattProsent,
+                            belopOpprinneligUtbetalt = beløp.beløpOpprinneligUtbetalt.setScale(2),
+                            belopNy = beløp.beløpNy.setScale(2),
+                            belopTilbakekreves = beløp.beløpTilbakekreves.setScale(2),
+                            belopUinnkrevd = beløp.beløpUinnkrevd.setScale(2),
+                            skattProsent = beløp.skattProsent.setScale(4),
                             kodeResultat = "",
                             kodeAarsak = "",
                             kodeSkyld = "",
                         )
                     },
-                ),
-            ),
+                )
+            },
             kravstatuskode = Kravstatuskode.BEHANDLET,
         )
         return behandlingId

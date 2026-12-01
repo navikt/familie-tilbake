@@ -1102,7 +1102,6 @@ class Behandling internal constructor(
 
     fun klonBehandlingForRevurdering(
         revurderingsårsak: TilbakekrevingRevurderingsårsak,
-        kravgurnnlagReferanse: HistorikkReferanse<UUID, KravgrunnlagHendelse>,
         klokke: Klokke,
     ): Behandling {
         val opprettet = klokke.nå()
@@ -1116,7 +1115,7 @@ class Behandling internal constructor(
             revurderingsårsak = revurderingsårsak,
             ansvarligSaksbehandler = ansvarligSaksbehandler,
             eksternFagsakRevurdering = eksternFagsakRevurdering,
-            kravgrunnlag = kravgurnnlagReferanse,
+            kravgrunnlag = kravgrunnlag,
             nyttKravgrunnlag = null,
             foreldelsesteg = foreldelsesteg.klon(),
             faktasteg = faktasteg.klon(),
