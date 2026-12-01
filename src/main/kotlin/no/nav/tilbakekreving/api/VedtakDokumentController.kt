@@ -41,7 +41,7 @@ class VedtakDokumentController(
                 ?: return ResponseEntity.ok(emptyList())
 
             return ResponseEntity.ok(
-                tilbakekreving.brevHistorikk.alleSendteDokumenter()
+                tilbakekreving.brevHistorikk.alleSendteVedtaksbrev()
                     .map { VedtaksdokumentDto(it.journalpostId, it.dokumentId) }
                     .distinct(),
             )

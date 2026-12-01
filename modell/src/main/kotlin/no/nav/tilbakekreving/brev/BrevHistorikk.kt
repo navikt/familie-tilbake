@@ -43,8 +43,8 @@ class BrevHistorikk(
         return historikk.filterIsInstance<Vedtaksbrev>().lastOrNull()
     }
 
-    fun alleSendteDokumenter(): List<DokumentInfoDto> =
-        historikk.mapNotNull { brev ->
+    fun alleSendteVedtaksbrev(): List<DokumentInfoDto> =
+        historikk.filterIsInstance<Vedtaksbrev>().mapNotNull { brev ->
             if (brev.journalpostId == null || brev.dokumentInfoId == null) {
                 null
             } else {

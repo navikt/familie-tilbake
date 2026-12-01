@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.api
 
 import no.nav.familie.tilbake.dokumentbestilling.felles.BrevsporingRepository
+import no.nav.familie.tilbake.dokumentbestilling.felles.domain.Brevtype
 import no.nav.familie.tilbake.kravgrunnlag.KravgrunnlagRepository
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksdokumentDto
 import org.springframework.stereotype.Service
@@ -16,6 +17,7 @@ class VedtakDokumentService(
         behandlingId: UUID,
     ): List<VedtaksdokumentDto> {
         return brevsporingRepository.findAllByBehandlingId(behandlingId)
+            .filter { it.brevtype == Brevtype.VEDTAK }
             .map { VedtaksdokumentDto(it.journalpostId, it.dokumentId) }
     }
 
