@@ -88,6 +88,12 @@ tilbakekreving:
           - "651186df-f798-4537-84ab-3da8bd0a7a4a" # 0000-GA-Tiltakspenger-tilbakekreving
         beslutter:
           - "651186df-f798-4537-84ab-3da8bd0a7a4a" # 0000-GA-Tiltakspenger-tilbakekreving
+      dp:
+        veileder: [ ] # Dagpenger har ikke veileder-tilgang ennå
+        saksbehandler:
+          - "2e9c63d8-322e-4c1f-b500-a0abb812761c" # 0000-GA-Dagpenger-Saksbehandler
+        beslutter:
+          - "70d54cad-53a3-4788-bbe3-565096f01da7" # 0000-GA-Dagpenger-Beslutter
   bigQuery:
     prosjektId: tilbake-prod-d235
     dataset: tilbakekreving_dataset

@@ -83,6 +83,8 @@ spec:
           - id: 963df3e5-04f7-415e-8d13-1de981603940 # 0000-GA-AAP_LES
           - id: 5763b52f-f16a-483d-8f40-25be9de95c0a # 0000-GA-AAP_BESLUTTER
           - id: 651186df-f798-4537-84ab-3da8bd0a7a4a # 0000-GA-Tiltakspenger-tilbakekreving
+          - id: 2e9c63d8-322e-4c1f-b500-a0abb812761c # 0000-GA-Dagpenger-Saksbehandler
+          - id: 70d54cad-53a3-4788-bbe3-565096f01da7 # 0000-GA-Dagpenger-Beslutter
       enabled: true
       replyURLs:
         - "https://tilbakekreving-backend.intern.nav.no/swagger-ui/oauth2-redirect.html"
