@@ -6,7 +6,9 @@ import no.nav.familie.tilbake.config.PdlConfig
 import no.nav.familie.tilbake.integration.pdl.internal.PdlAdressebeskyttelsePerson
 import no.nav.familie.tilbake.integration.pdl.internal.PdlBolkResponse
 import no.nav.familie.tilbake.integration.pdl.internal.PdlHentIdenterResponse
+import no.nav.familie.tilbake.integration.pdl.internal.PdlHentPersonRequestVariables
 import no.nav.familie.tilbake.integration.pdl.internal.PdlHentPersonResponse
+import no.nav.familie.tilbake.integration.pdl.internal.PdlKjønnType
 import no.nav.familie.tilbake.integration.pdl.internal.PdlPerson
 import no.nav.familie.tilbake.integration.pdl.internal.PdlPersonBolkRequest
 import no.nav.familie.tilbake.integration.pdl.internal.PdlPersonBolkRequestVariables
@@ -39,9 +41,10 @@ class PdlClientImpl(
         fagsystem: FagsystemDTO,
         logContext: SecureLog.Context,
     ): Personinfo {
+        val tema = mapTilTema(fagsystem)
         val pdlPersonRequest =
             PdlPersonRequest(
-                variables = PdlPersonRequestVariables(ident),
+                variables = PdlHentPersonRequestVariables(ident, tema.harTilgangTilKjønn),
                 query = PdlConfig.hentEnkelPersonQuery,
             )
         val response: PdlHentPersonResponse<PdlPerson> =
@@ -49,7 +52,7 @@ class PdlClientImpl(
                 pdlConfig.pdlUri,
                 pdlConfig.pdlUri.path,
                 pdlPersonRequest,
-                httpHeaders(mapTilTema(fagsystem)),
+                httpHeaders(tema),
             )
         if (response.harAdvarsel()) {
             logger.medContext(logContext) {
@@ -59,6 +62,7 @@ class PdlClientImpl(
                 warn("Advarsel ved henting av personinfo fra PDL: {}", response.extensions?.warnings.toString())
             }
         }
+
         if (!response.harFeil()) {
             return response.data.person!!.let {
                 val aktivtIdent = it.identer.first().identifikasjonsnummer ?: error("Kan ikke hente aktivt ident fra PDL")
@@ -66,7 +70,7 @@ class PdlClientImpl(
                     ident = aktivtIdent,
                     fødselsdato = LocalDate.parse(it.fødsel.first().fødselsdato!!),
                     navn = it.navn.first().fulltNavn(),
-                    kjønn = it.kjønn.first().kjønn,
+                    kjønn = if (tema.harTilgangTilKjønn) requireNotNull(it.kjønn) { "PDL-respons mangler kjønn" }.first().kjønn else PdlKjønnType.UKJENT,
                     dødsdato = it.dødsfall.firstOrNull()?.let { dødsfall -> LocalDate.parse(dødsfall.dødsdato) },
                 )
             }

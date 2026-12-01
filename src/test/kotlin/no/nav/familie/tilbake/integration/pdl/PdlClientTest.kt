@@ -34,6 +34,19 @@ class PdlClientTest {
     }
 
     @Test
+    fun `hentPersoninfo med deaktivert kjønnstoggle`() {
+        val (pdlClient, mockServer) = opprettMockClient("pdlOkResponseUtenKjønn.json")
+
+        val respons = pdlClient.hentPersoninfo("11111122222", FagsystemDTO.AAP, SecureLog.Context.tom())
+
+        respons.navn shouldBe "ENGASJERT FYR"
+        respons.kjønn shouldBe PdlKjønnType.UKJENT
+        respons.fødselsdato shouldBe LocalDate.of(1955, 9, 13)
+        respons.dødsdato shouldBe null
+        mockServer.verify()
+    }
+
+    @Test
     fun `hentPersoninfo skal hente info for en død person`() {
         val (pdlClient, mockServer) = opprettMockClient("pdlOkResponseDødPerson.json")
 
