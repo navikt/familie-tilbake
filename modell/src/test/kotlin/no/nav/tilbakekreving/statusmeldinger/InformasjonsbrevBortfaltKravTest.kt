@@ -78,7 +78,7 @@ class InformasjonsbrevBortfaltKravTest {
             behov.infobrevData.tittel shouldBe "Nav har avsluttet saken din om tilbakebetaling"
             behov.infobrevData.innhold shouldBe listOf(
                 "Vi sendte deg et varsel 17. mai 2026 om at du hadde fått for mye utbetalt i barnetrygd. " +
-                    "Vi har i ettertid avsluttet saken om tilbakebetaling fordi det ikke lenger er et feilutbetalt beløp å betale tilbake.",
+                    "Etter en ny vurdering har vi avsluttet saken din, fordi utbetalingen ikke var feil. Du trenger derfor ikke å betale tilbake beløpet.",
             )
             behov.infobrevData.underavsnitt.forSingle { it.tittel shouldBe "Har du spørsmål?" }
             behov.infobrevData.enhetNavn shouldBe "Nav Solør"

@@ -16,7 +16,7 @@ enum class KravBortfaltTekster(
         avsnittBuilder = { ytelse, varsletDato ->
             arrayOf(
                 "Vi sendte deg et varsel ${DATOFORMAT.format(varsletDato)} om at du hadde fått for mye utbetalt i ${ytelse.brevmeta().ubestemtEntall}. " +
-                    "Vi har i ettertid avsluttet saken om tilbakebetaling fordi det ikke lenger er et feilutbetalt beløp å betale tilbake.",
+                    "Etter en ny vurdering har vi avsluttet saken din, fordi utbetalingen ikke var feil. Du trenger derfor ikke å betale tilbake beløpet.",
             )
         },
     ),
