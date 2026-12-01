@@ -329,11 +329,14 @@ class Tilbakekreving internal constructor(
         val opprinnegliBehandling = behandlingHistorikk.nåværende().entry
         val klonetBehandling = opprinnegliBehandling.klonBehandlingForRevurdering(
             revurderingsårsak = revurderingsårsak,
-            kravgurnnlagReferanse = kravgrunnlagHistorikk.nåværendeKravgrunnlagReferanse(),
             klokke = sideeffektContext.klokke,
         )
         klonetBehandling.utførEndring(::tilstand, sideeffektContext, this, eksternFagsak.ytelse, tilbakekrevingId = id) {
             behandlingHistorikk.lagre(klonetBehandling)
+            oppdaterKravgrunnlag(
+                kravgrunnlagHistorikk.nåværendeKravgrunnlagReferanse(),
+                sideeffektContext,
+            )
             sideeffektContext.logg(
                 behandlingsloggstype = Behandlingsloggstype.REVURDERING_OPPRETTET,
                 behandlingId = klonetBehandling.id,
