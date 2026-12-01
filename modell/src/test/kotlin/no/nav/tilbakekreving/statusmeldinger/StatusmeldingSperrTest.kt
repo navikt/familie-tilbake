@@ -22,6 +22,7 @@ import no.nav.tilbakekreving.opprettTilbakekreving
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
 import no.nav.tilbakekreving.sperrStatusmelding
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.tilbakekrevingTilBehandling
@@ -44,7 +45,7 @@ class StatusmeldingSperrTest {
         tilbakekreving.vurderAlleSteg(saksbehandlerContext, periode)
         tilbakekreving.apply {
             gjørSaksbehandling(nåværendeBehandlingId(), saksbehandlerContext) {
-                foreslåVedtak()
+                foreslåVedtak(standardBrevmottakere())
             }
         }
         tilbakekreving.fatteVedtak()
@@ -113,7 +114,7 @@ class StatusmeldingSperrTest {
         tilbakekreving.vurderAlleSteg(saksbehandlerContext, periode)
         tilbakekreving.apply {
             gjørSaksbehandling(nåværendeBehandlingId(), saksbehandlerContext) {
-                foreslåVedtak()
+                foreslåVedtak(standardBrevmottakere())
             }
         }
         tilbakekreving.fatteVedtak()

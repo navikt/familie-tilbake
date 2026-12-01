@@ -57,6 +57,7 @@ import no.nav.tilbakekreving.breeeev.Signatur
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT_REVURDERING
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.breeeev.standardtekster.bortfaltKravgrunnlag.KravBortfaltTekster
@@ -816,7 +817,7 @@ class Behandling internal constructor(
             context.logg(Behandlingsloggstype.FORELDELSE_VURDERT)
         }
 
-        fun foreslåVedtak() {
+        fun foreslåVedtak(brevmottakere: BrevmottakereForDistribusjon) {
             val tidligereManglendeSteg = steg()
                 .takeWhile { it.type != Behandlingssteg.FORESLÅ_VEDTAK }
                 .filter { !it.erKlar(context.klokke) }
@@ -832,7 +833,7 @@ class Behandling internal constructor(
             }
             fatteVedtakSteg.nullstill(kravgrunnlag.entry, eksternFagsakRevurdering.entry)
             validerBehandlingstatus(foreslåVedtakSteg, context.klokke)
-            foreslåVedtakSteg.håndter()
+            foreslåVedtakSteg.håndter(brevmottakere)
             oppdaterBehandler(context)
 
             context.logg(Behandlingsloggstype.FORESLÅ_VEDTAK_VURDERT)

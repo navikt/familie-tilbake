@@ -30,6 +30,7 @@ import no.nav.tilbakekreving.lesContext
 import no.nav.tilbakekreving.nåværendeBehandling
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.februar
 import no.nav.tilbakekreving.test.januar
@@ -50,7 +51,7 @@ class KravgrunnlagEndretBeløpE2ETest {
         tilbakekreving.vurderAlleSteg(saksbehandlerContext, periode)
 
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext) {
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         tilbakekreving.håndter(kravgrunnlagMedBeløp(periode to 1500.kroner), systemContext(features = features))

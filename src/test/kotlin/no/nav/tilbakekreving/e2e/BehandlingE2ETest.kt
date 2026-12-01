@@ -111,7 +111,9 @@ class BehandlingE2ETest : TilbakekrevingE2EBase() {
         dvhHendelser.last().ansvarligEnhet shouldBe "0425"
         dvhHendelser.last().behandlingsstatus shouldBe Behandlingsstatus.UTREDES
 
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         dvhHendelser.size shouldBe 5
         dvhHendelser.last().ansvarligSaksbehandler shouldBe SAKSBEHANDLER_IDENT
         dvhHendelser.last().ansvarligBeslutter shouldBe null
@@ -759,7 +761,9 @@ class BehandlingE2ETest : TilbakekrevingE2EBase() {
             ),
         )
 
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
 
         utførSteg(
             ident = BESLUTTER_IDENT,

@@ -32,6 +32,7 @@ import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.kravgrunnlagPeriode
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.forsettelig
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.test.mars
@@ -116,7 +117,7 @@ class BehandlingTest {
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().godTro())
             behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true).kanEndres shouldBe true
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.medSaksbehandling(beslutterContext()) {
@@ -131,7 +132,7 @@ class BehandlingTest {
         behandling.medSaksbehandling(saksbehandlerContext()) {
             vurderFakta(faktastegVurdering())
             behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true).kanEndres shouldBe true
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
         behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true).kanEndres shouldBe false
 
@@ -151,7 +152,7 @@ class BehandlingTest {
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().godTro())
             behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true).kanEndres shouldBe true
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.medSaksbehandling(beslutterContext()) {
@@ -176,7 +177,7 @@ class BehandlingTest {
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().godTro())
             behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true).kanEndres shouldBe true
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.medSaksbehandling(beslutterContext()) {
@@ -189,7 +190,7 @@ class BehandlingTest {
 
         behandling.medSaksbehandling(saksbehandlerContext()) {
             vurderFakta(faktastegVurdering())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
         val frontendDto = behandling.tilFrontendDto(TilBehandling, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER, true)
 
@@ -235,7 +236,7 @@ class BehandlingTest {
             )
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().godTro())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.medSaksbehandling(beslutterContext()) {
@@ -247,7 +248,7 @@ class BehandlingTest {
         }
 
         val exception = shouldThrow<ModellFeil.UgyldigOperasjonException> {
-            behandling.medSaksbehandling(saksbehandlerContext()) { foreslåVedtak() }
+            behandling.medSaksbehandling(saksbehandlerContext()) { foreslåVedtak(standardBrevmottakere()) }
         }
         exception.message shouldBe "Du må gjøre en ny vurdering av fakta før du kan sende vedtaket til godkjenning hos beslutter"
     }
@@ -263,7 +264,7 @@ class BehandlingTest {
             )
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().godTro())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.medSaksbehandling(beslutterContext()) {
@@ -277,7 +278,7 @@ class BehandlingTest {
         }
 
         val exception = shouldThrow<ModellFeil.UgyldigOperasjonException> {
-            behandling.medSaksbehandling(saksbehandlerContext()) { foreslåVedtak() }
+            behandling.medSaksbehandling(saksbehandlerContext()) { foreslåVedtak(standardBrevmottakere()) }
         }
         exception.message shouldBe "Du må gjøre en ny vurdering av fakta, foreldelse og vilkår før du kan sende vedtaket til godkjenning hos beslutter"
     }

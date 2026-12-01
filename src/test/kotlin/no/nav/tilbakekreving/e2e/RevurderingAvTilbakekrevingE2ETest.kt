@@ -13,8 +13,6 @@ import no.nav.familie.tilbake.config.OppdragClientRestMock
 import no.nav.familie.tilbake.kravgrunnlag.domain.Kravstatuskode
 import no.nav.tilbakekreving.Testdata
 import no.nav.tilbakekreving.api.v1.dto.BehandlerRolle
-import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegForeslåVedtaksstegDto
-import no.nav.tilbakekreving.api.v1.dto.FritekstavsnittDto
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT_REVURDERING
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.fagsystem.Ytelse
@@ -262,15 +260,9 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(revurderingBehandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(revurderingBehandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(
-            revurderingBehandlingId,
-            BehandlingsstegForeslåVedtaksstegDto(
-                fritekstavsnitt = FritekstavsnittDto(
-                    oppsummeringstekst = null,
-                    perioderMedTekst = emptyList(),
-                ),
-            ),
-        )
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(revurderingBehandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
 
         utførSteg(
             ident = BESLUTTER_IDENT,
@@ -323,15 +315,9 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(revurderingBehandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(revurderingBehandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(
-            revurderingBehandlingId,
-            BehandlingsstegForeslåVedtaksstegDto(
-                fritekstavsnitt = FritekstavsnittDto(
-                    oppsummeringstekst = null,
-                    perioderMedTekst = emptyList(),
-                ),
-            ),
-        )
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(revurderingBehandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
 
         utførSteg(
             ident = BESLUTTER_IDENT,
@@ -380,7 +366,9 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(behandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(behandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         utførSteg(
             ident = BESLUTTER_IDENT,
             behandlingId = behandlingId,

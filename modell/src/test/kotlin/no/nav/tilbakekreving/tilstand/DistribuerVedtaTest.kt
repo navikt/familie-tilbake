@@ -26,6 +26,7 @@ import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
@@ -113,7 +114,7 @@ class DistribuerVedtaTest {
                 vurderFakta(faktastegVurdering())
                 vurderForeldelse(periode = 1.januar(2021) til 31.januar(2021), vurdering = foreldelseVurdering())
                 vurderVilkår(periode = 1.januar(2021) til 31.januar(2021), vurdering = forårsaketAvBruker().uaktsomt())
-                foreslåVedtak()
+                foreslåVedtak(standardBrevmottakere())
             }
             gjørSaksbehandling(nåværendeBehandlingId(), beslutterContext(endringOppsamler)) {
                 fatteVedtak(godkjenning())

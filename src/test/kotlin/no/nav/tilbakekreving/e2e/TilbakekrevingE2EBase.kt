@@ -211,7 +211,9 @@ open class TilbakekrevingE2EBase : E2EBase() {
             behandlingId,
             BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving(*perioder.toTypedArray()),
         )
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         utførSteg(
             ident = FellesTestdata.BESLUTTER_IDENT,
             behandlingId = behandlingId,

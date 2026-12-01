@@ -117,7 +117,9 @@ class PåminnelseE2ETest : TilbakekrevingE2EBase() {
             stegData = BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving(1.januar(2021) til 1.januar(2021)),
         )
 
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
 
         utførSteg(
             ident = BESLUTTER_IDENT,

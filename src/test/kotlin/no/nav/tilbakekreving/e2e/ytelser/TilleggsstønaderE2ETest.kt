@@ -114,7 +114,9 @@ class TilleggsstønaderE2ETest : TilbakekrevingE2EBase() {
         tilbakekreving(behandlingId) kanBehandle Behandlingssteg.FORESLÅ_VEDTAK
         tilbakekreving(behandlingId) avventerBehandling Behandlingssteg.FATTE_VEDTAK
 
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         tilbakekreving(behandlingId) kanBehandle Behandlingssteg.FATTE_VEDTAK
         tilbakekreving(behandlingId) avventerBehandling Behandlingssteg.IVERKSETT_VEDTAK
 
@@ -183,7 +185,9 @@ class TilleggsstønaderE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(behandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(behandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         tilbakekreving(behandlingId).frontendDtoForBehandling(behandlingId, saksbehandlerContext(), true, BehandlerRolle.BESLUTTER).status shouldBe Behandlingsstatus.FATTER_VEDTAK
         utførSteg(
             ident = BESLUTTER_IDENT,
@@ -202,7 +206,9 @@ class TilleggsstønaderE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(behandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(behandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         utførSteg(
             ident = BESLUTTER_IDENT,
             behandlingId = behandlingId,

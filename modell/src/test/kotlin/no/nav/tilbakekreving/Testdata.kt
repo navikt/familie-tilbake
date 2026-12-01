@@ -10,6 +10,7 @@ import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
 import no.nav.tilbakekreving.behandling.saksbehandling.Foreldelsesteg
 import no.nav.tilbakekreving.behandling.saksbehandling.vilkårsvurdering.Vilkårsvurderingsteg
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.brev.BrevHistorikk
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.fagsystem.Ytelse
@@ -234,6 +235,11 @@ fun faktastegVurdering(
 }
 
 fun foreldelseVurdering() = Foreldelsesteg.Vurdering.IkkeForeldet("")
+
+fun standardBrevmottakere() = BrevmottakereForDistribusjon(
+    sendesTilMottaker = true,
+    sendesTilTilleggsmottaker = false,
+)
 
 fun godkjenning() = listOf(
     Behandlingssteg.FAKTA to FatteVedtakSteg.Vurdering.Godkjent,

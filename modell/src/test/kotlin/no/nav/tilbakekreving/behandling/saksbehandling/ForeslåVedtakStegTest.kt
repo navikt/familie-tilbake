@@ -3,8 +3,10 @@ package no.nav.tilbakekreving.behandling.saksbehandling
 import io.kotest.matchers.shouldBe
 import no.nav.tilbakekreving.SystemKlokke
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
 import java.util.UUID
@@ -15,7 +17,7 @@ class ForeslåVedtakStegTest {
         val foreslåVedtakSteg = ForeslåVedtakSteg.opprett()
         foreslåVedtakSteg.erFullstendig(SystemKlokke) shouldBe false
 
-        foreslåVedtakSteg.håndter()
+        foreslåVedtakSteg.håndter(standardBrevmottakere())
         foreslåVedtakSteg.erFullstendig(SystemKlokke) shouldBe true
     }
 
@@ -33,8 +35,18 @@ class ForeslåVedtakStegTest {
         val foreslåVedtakSteg = ForeslåVedtakSteg.opprett()
         foreslåVedtakSteg.erPåbegynt() shouldBe false
 
-        foreslåVedtakSteg.håndter()
+        foreslåVedtakSteg.håndter(standardBrevmottakere())
         foreslåVedtakSteg.erPåbegynt() shouldBe true
+    }
+
+    @Test
+    fun `brevmottakere blir lagret`() {
+        val foreslåVedtakSteg = ForeslåVedtakSteg.opprett()
+        foreslåVedtakSteg.håndter(BrevmottakereForDistribusjon(sendesTilMottaker = true, sendesTilTilleggsmottaker = false))
+
+        val gjenopprettet = foreslåVedtakSteg.tilEntity(UUID.randomUUID()).fraEntity().tilEntity(UUID.randomUUID())
+        gjenopprettet.sendVedtaksbrevTilMottaker shouldBe true
+        gjenopprettet.sendVedtaksbrevTilTilleggsmottaker shouldBe false
     }
 
     @Test

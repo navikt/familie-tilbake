@@ -68,7 +68,9 @@ class VedtaksbrevE2ETest : TilbakekrevingE2EBase() {
         }
         utførSteg(behandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering())
         utførSteg(behandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving())
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         utførSteg(
             ident = BESLUTTER_IDENT,
             behandlingId = behandlingId,

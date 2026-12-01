@@ -12,6 +12,7 @@ import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.forsettelig
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.tilstand.Avsluttet
@@ -79,7 +80,7 @@ class BehandlingRolleTest {
             )
             vurderForeldelse(periode, foreldelseVurdering())
             vurderVilkår(periode, forårsaketAvNav().burdeForstått(aktsomhet = forsettelig()))
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
         return behandling
     }

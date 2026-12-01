@@ -3,6 +3,7 @@ package no.nav.tilbakekreving
 import no.nav.familie.tilbake.data.Testdata
 import no.nav.tilbakekreving.api.v2.PeriodeDto
 import no.nav.tilbakekreving.api.v2.fagsystem.svar.FagsysteminfoSvarHendelse
+import no.nav.tilbakekreving.kontrakter.frontend.models.BrevmottakereForDistribusjonDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.DokumentInfoDto
 import no.nav.tilbakekreving.test.januar
 import java.time.LocalDate
@@ -20,6 +21,11 @@ object Testdata {
         brevSendt = brevSendt,
         journalpostId = journalpostId,
         dokumentId = dokumentId,
+    )
+
+    fun standardBrevmottakere() = BrevmottakereForDistribusjonDto(
+        sendTilMottaker = true,
+        sendTilTilleggsmottaker = false,
     )
 
     fun fagsysteminfoSvar(

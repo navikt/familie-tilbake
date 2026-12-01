@@ -18,6 +18,7 @@ import no.nav.tilbakekreving.godkjenning
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.tilstand.TilBehandling
 import org.junit.jupiter.api.Test
@@ -40,7 +41,7 @@ class BehandlingBigQueryTest {
                 vurderFakta(faktastegVurdering())
                 vurderForeldelse(periode, foreldelseVurdering())
                 vurderVilkår(periode, forårsaketAvNav().godTro())
-                foreslåVedtak()
+                foreslåVedtak(standardBrevmottakere())
             }
         }
         bigQuery.vurderinger.shouldBeEmpty()
@@ -90,7 +91,7 @@ class BehandlingBigQueryTest {
             vurderFakta(faktastegVurdering())
             vurderForeldelse(1.januar(2021) til 31.januar(2021), foreldelseVurdering())
             vurderVilkår(1.januar(2021) til 31.januar(2021), forårsaketAvNav().godTro())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         behandling.utførEndring({ TilBehandling }, beslutter, observatør, Ytelse.Barnetrygd, behandling.id.toString()) {

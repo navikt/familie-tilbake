@@ -34,6 +34,7 @@ import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.FellesTestdata
 import no.nav.tilbakekreving.test.januar
@@ -165,7 +166,7 @@ class EndringObservatørTest {
             vurderVilkår(1.januar(2021) til 31.januar(2021), forårsaketAvBruker().grovtUaktsomt())
         }
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(endringObservatør)) {
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), beslutterContext(endringObservatør)) {
@@ -226,7 +227,7 @@ class EndringObservatørTest {
             lagreUttalelse(UttalelseVurdering.JA, null, "")
             vurderForeldelse(1.januar(2021) til 31.januar(2021), foreldelseVurdering())
             vurderVilkår(1.januar(2021) til 31.januar(2021), forårsaketAvBruker().grovtUaktsomt())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         endringObservatør.behandlingEndretEventsFor(fagsakId).last().forrigeBehandlingsstatus shouldBe ForenkletBehandlingsstatus.TIL_BEHANDLING
@@ -280,7 +281,7 @@ class EndringObservatørTest {
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(endringObservatør)) {
             vurderForeldelse(1.januar(2021) til 31.januar(2021), foreldelseVurdering())
             vurderVilkår(1.januar(2021) til 31.januar(2021), forårsaketAvBruker().grovtUaktsomt())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         tilbakekreving.gjørSaksbehandling(

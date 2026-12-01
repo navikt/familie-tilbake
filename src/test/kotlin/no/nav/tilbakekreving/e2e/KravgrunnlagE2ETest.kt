@@ -310,7 +310,10 @@ class KravgrunnlagE2ETest : TilbakekrevingE2EBase() {
 
         utførSteg(behandlingId, BehandlingsstegGenerator.lagIkkeForeldetVurdering(1.januar(2021) til 31.januar(2021)))
         utførSteg(behandlingId, BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving(1.januar(2021) til 31.januar(2021)))
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
+
         utførSteg(behandlingId, BehandlingsstegGenerator.lagGodkjennVedtakVurdering(), BESLUTTER_IDENT)
 
         oppdragRestClient.shouldHaveIverksettelse(BigInteger(vedtakId)) { vedtak ->
@@ -474,7 +477,9 @@ class KravgrunnlagE2ETest : TilbakekrevingE2EBase() {
             behandlingId,
             BehandlingsstegGenerator.lagVilkårsvurderingFullTilbakekreving(1.januar(2021) til 31.januar(2021)),
         )
-        utførSteg(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForeslaaVedtak(behandlingId, BehandlingsstegGenerator.lagForeslåVedtakVurdering())
+        }
         utførSteg(
             ident = BESLUTTER_IDENT,
             behandlingId = behandlingId,

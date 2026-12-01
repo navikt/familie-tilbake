@@ -11,6 +11,7 @@ import no.nav.tilbakekreving.UtenforScope
 import no.nav.tilbakekreving.behandling.BegrunnelseForUnntak
 import no.nav.tilbakekreving.behandling.TilbakekrevingRevurderingsårsak
 import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
 import no.nav.tilbakekreving.brev.vedtaksbrev.NyVedtaksbrevService
 import no.nav.tilbakekreving.config.ApplicationProperties
@@ -25,6 +26,7 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.EtterKlageDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FaktaOmFeilutbetalingDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FeilutbetaltBelopEndretDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ForeldelseDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.ForeslaVedtakDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ForhaandsvarselResponseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.HendelseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.LogginnslagDto
@@ -110,13 +112,18 @@ class BehandlingApiController(
         )
     }
 
-    override fun behandlingForeslaaVedtak(behandlingId: UUID): ResponseEntity<Unit> {
+    override fun behandlingForeslaaVedtak(behandlingId: UUID, foreslaVedtakDto: ForeslaVedtakDto?): ResponseEntity<Unit> {
         return tilbakekrevingService.endreTilbakekreving(
             filter = TilbakekrevingFilter.behandling(behandlingId),
             valideringContext = ValideringContext.ForeslåVedtak,
         ) { tilbakekreving, context ->
             tilbakekreving.gjørSaksbehandling(behandlingId, context) {
-                foreslåVedtak()
+                foreslåVedtak(
+                    BrevmottakereForDistribusjon(
+                        sendesTilMottaker = foreslaVedtakDto?.brevmottakere?.sendTilMottaker ?: true,
+                        sendesTilTilleggsmottaker = foreslaVedtakDto?.brevmottakere?.sendTilTilleggsmottaker ?: false,
+                    ),
+                )
             }
             ResponseEntity.ok(Unit)
         } ?: ResponseEntity.notFound().build()

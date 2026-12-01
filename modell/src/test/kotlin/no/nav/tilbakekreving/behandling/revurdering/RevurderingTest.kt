@@ -46,6 +46,7 @@ import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.ingenReduksjon
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.test.skalIkkeUnnlates
@@ -176,7 +177,7 @@ class RevurderingTest {
                     periode = 1.januar(2021) til 31.januar(2021),
                     vurdering = forårsaketAvNav().burdeForstått(aktsomhet = uaktsomt(skalIkkeUnnlates(), ingenReduksjon())),
                 )
-                foreslåVedtak()
+                foreslåVedtak(standardBrevmottakere())
             }
         }
         tilbakekreving.apply {

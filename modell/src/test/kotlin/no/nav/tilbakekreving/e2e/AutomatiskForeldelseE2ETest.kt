@@ -21,6 +21,7 @@ import no.nav.tilbakekreving.kravgrunnlagPeriode
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
@@ -82,7 +83,7 @@ class AutomatiskForeldelseE2ETest {
         }
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             vurderVilkår(periode, forårsaketAvBruker().uaktsomt())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
 
             klokke.settTid(fom.plusMonths(31))
         }
@@ -135,7 +136,7 @@ class AutomatiskForeldelseE2ETest {
         }
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             vurderVilkår(periode, forårsaketAvBruker().uaktsomt())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
 
         klokke.settTid(fom.plusMonths(31))
@@ -161,7 +162,7 @@ class AutomatiskForeldelseE2ETest {
         }
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             vurderVilkår(periode, forårsaketAvBruker().uaktsomt())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
 
             klokke.settTid(fom.plusMonths(31))
         }

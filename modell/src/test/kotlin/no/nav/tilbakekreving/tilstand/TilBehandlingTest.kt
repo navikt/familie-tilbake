@@ -35,6 +35,7 @@ import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekreving
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.ingenReduksjon
 import no.nav.tilbakekreving.test.januar
@@ -226,7 +227,7 @@ class TilBehandlingTest {
             )
             vurderForeldelse(1.januar(2021) til 31.januar(2021), foreldelseVurdering())
             vurderVilkår(1.januar(2021) til 31.januar(2021), forårsaketAvNav().burdeForstått())
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), beslutterContext()) {
             fatteVedtak(fatteVedtakVurdering())
@@ -271,7 +272,7 @@ class TilBehandlingTest {
                 periode = 1.januar(2021) til 31.januar(2021),
                 vurdering = forårsaketAvNav().burdeForstått(aktsomhet = uaktsomt(skalIkkeUnnlates(), ingenReduksjon())),
             )
-            foreslåVedtak()
+            foreslåVedtak(standardBrevmottakere())
         }
     }
 }

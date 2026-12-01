@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.behandling.saksbehandling
 
 import no.nav.tilbakekreving.Klokke
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.entities.ForeslåVedtakStegEntity
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
@@ -11,6 +12,7 @@ import java.util.UUID
 class ForeslåVedtakSteg(
     private val id: UUID,
     private var vurdert: Boolean,
+    private var brevmottakere: BrevmottakereForDistribusjon?,
     private var tilbakeført: ÅrsakTilTilbakeføring?,
 ) : Saksbehandlingsteg {
     override val type = Behandlingssteg.FORESLÅ_VEDTAK
@@ -19,6 +21,7 @@ class ForeslåVedtakSteg(
         return ForeslåVedtakSteg(
             id = UUID.randomUUID(),
             vurdert = false,
+            brevmottakere = null,
             tilbakeført = ÅrsakTilTilbakeføring.Revurdering,
         )
     }
@@ -36,9 +39,10 @@ class ForeslåVedtakSteg(
         tilbakeført = ÅrsakTilTilbakeføring.Underkjent
     }
 
-    internal fun håndter() {
-        vurdert = true
-        tilbakeført = null
+    internal fun håndter(brevmottakere: BrevmottakereForDistribusjon) {
+        this.vurdert = true
+        this.tilbakeført = null
+        this.brevmottakere = brevmottakere
     }
 
     fun tilEntity(behandlingRef: UUID): ForeslåVedtakStegEntity {
@@ -46,6 +50,8 @@ class ForeslåVedtakSteg(
             id = id,
             behandlingRef = behandlingRef,
             vurdert = vurdert,
+            sendVedtaksbrevTilMottaker = this.brevmottakere?.sendesTilMottaker,
+            sendVedtaksbrevTilTilleggsmottaker = this.brevmottakere?.sendesTilTilleggsmottaker,
             tilbakeført = tilbakeført,
         )
     }
@@ -69,6 +75,7 @@ class ForeslåVedtakSteg(
         fun opprett() = ForeslåVedtakSteg(
             id = UUID.randomUUID(),
             vurdert = false,
+            brevmottakere = null,
             tilbakeført = null,
         )
     }

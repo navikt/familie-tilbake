@@ -12,7 +12,7 @@ object ForeslåVedtakEntityMapper : Entity<ForeslåVedtakStegEntity, UUID, UUID>
 ) {
     val behandlingRef = field(
         "behandling_ref",
-        { it.behandlingRef!! },
+        ForeslåVedtakStegEntity::behandlingRef,
         FieldConverter.UUIDConverter.required(),
     )
 
@@ -20,6 +20,17 @@ object ForeslåVedtakEntityMapper : Entity<ForeslåVedtakStegEntity, UUID, UUID>
         "vurdert",
         ForeslåVedtakStegEntity::vurdert,
         FieldConverter.BooleanConverter.required(),
+    )
+
+    val sendVedtaksbrevTilMottaker = field(
+        "send_vedtaksbrev_til_mottaker",
+        ForeslåVedtakStegEntity::sendVedtaksbrevTilMottaker,
+        FieldConverter.BooleanConverter,
+    )
+    val sendVedtaksbrevTilTilleggsmottaker = field(
+        "send_vedtaksbrev_til_tilleggsmottaker",
+        ForeslåVedtakStegEntity::sendVedtaksbrevTilTilleggsmottaker,
+        FieldConverter.BooleanConverter,
     )
 
     val tilbakeført = field(
@@ -35,6 +46,8 @@ object ForeslåVedtakEntityMapper : Entity<ForeslåVedtakStegEntity, UUID, UUID>
             id = resultSet[id],
             behandlingRef = resultSet[behandlingRef],
             vurdert = resultSet[vurdert],
+            sendVedtaksbrevTilMottaker = resultSet[sendVedtaksbrevTilMottaker],
+            sendVedtaksbrevTilTilleggsmottaker = resultSet[sendVedtaksbrevTilTilleggsmottaker],
             tilbakeført = resultSet[tilbakeført],
         )
     }

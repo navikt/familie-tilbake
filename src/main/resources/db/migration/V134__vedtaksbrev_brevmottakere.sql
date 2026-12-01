@@ -1,0 +1,5 @@
+ALTER TABLE tilbakekreving_foreslåvedtak ADD COLUMN send_vedtaksbrev_til_mottaker BOOLEAN;
+ALTER TABLE tilbakekreving_foreslåvedtak ADD COLUMN send_vedtaksbrev_til_tilleggsmottaker BOOLEAN;
+
+UPDATE tilbakekreving_foreslåvedtak SET send_vedtaksbrev_til_mottaker=true WHERE vurdert;
+UPDATE tilbakekreving_foreslåvedtak SET send_vedtaksbrev_til_tilleggsmottaker=false WHERE vurdert;

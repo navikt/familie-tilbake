@@ -44,7 +44,7 @@ class ForeslåVedtakTest : TilbakekrevingE2EBase() {
         tilbakekreving(behandlingId) kanBehandle Behandlingssteg.FORESLÅ_VEDTAK
 
         somSaksbehandler(SAKSBEHANDLER_IDENT) {
-            val response = behandlingApiController.behandlingForeslaaVedtak(behandlingId)
+            val response = behandlingApiController.behandlingForeslaaVedtak(behandlingId, null)
             response.statusCode shouldBe HttpStatus.OK
         }
 

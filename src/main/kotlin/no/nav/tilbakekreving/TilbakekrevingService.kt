@@ -10,7 +10,6 @@ import no.nav.familie.tilbake.sikkerhet.ValideringContext
 import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegDto
 import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegFatteVedtaksstegDto
 import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegForeldelseDto
-import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegForeslåVedtaksstegDto
 import no.nav.tilbakekreving.api.v1.dto.BehandlingsstegVilkårsvurderingDto
 import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
 import no.nav.tilbakekreving.behandling.saksbehandling.Foreldelsesteg
@@ -230,8 +229,6 @@ class TilbakekrevingService(
                     vurderVilkår(periode.periode, VilkårsvurderingMapperV2.tilVurdering(periode))
                 }
 
-                is BehandlingsstegForeslåVedtaksstegDto -> foreslåVedtak()
-
                 is BehandlingsstegFatteVedtaksstegDto -> fatteVedtak(
                     vurderinger = dto.totrinnsvurderinger.map { stegVurdering ->
                         stegVurdering.behandlingssteg to when (stegVurdering.godkjent) {
@@ -241,7 +238,7 @@ class TilbakekrevingService(
                     },
                 )
 
-                else -> throw Feil("Vurdering for ${dto.getSteg()} er ikke implementert i ny modell enda.", logContext = logContext)
+                else -> throw Feil("Vurdering for ${dto.getSteg()} er ikke implementert i ny modell.", logContext = logContext)
             }
         }
     }
