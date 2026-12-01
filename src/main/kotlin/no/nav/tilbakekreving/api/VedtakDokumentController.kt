@@ -9,6 +9,8 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksdokumentDto
 import no.nav.tilbakekreving.repository.TilbakekrevingFilter
 import no.nav.tilbakekreving.vedtak.VedtakDokumentRepository
 import org.springframework.core.io.ByteArrayResource
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
 import org.springframework.validation.annotation.Validated
@@ -58,16 +60,18 @@ class VedtakDokumentController(
         behandlingId: String?,
         fagsakId: String?,
     ): ResponseEntity<Any> {
-        return ResponseEntity.ok(
-            ByteArrayResource(
-                safService.hentDokument(
-                    journalpostId = journalpostId,
-                    dokumentInfoId = dokumentInfoId,
-                    fagsakId = fagsakId,
-                    behandlingId = behandlingId,
+        return ResponseEntity.status(HttpStatus.OK)
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(
+                ByteArrayResource(
+                    safService.hentDokument(
+                        journalpostId = journalpostId,
+                        dokumentInfoId = dokumentInfoId,
+                        fagsakId = fagsakId,
+                        behandlingId = behandlingId,
+                    ),
                 ),
-            ),
-        )
+            )
     }
 
     private companion object {
