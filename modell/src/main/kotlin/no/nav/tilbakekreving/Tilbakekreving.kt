@@ -16,6 +16,7 @@ import no.nav.tilbakekreving.behandling.BehandlingObservatør
 import no.nav.tilbakekreving.behandling.Behandlingsinformasjon
 import no.nav.tilbakekreving.behandling.Enhet
 import no.nav.tilbakekreving.behandling.TilbakekrevingRevurderingsårsak
+import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
 import no.nav.tilbakekreving.behandling.saksbehandling.Venter
 import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
@@ -54,6 +55,7 @@ import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.historikk.HistorikkReferanse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
+import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsårsakstype
 import no.nav.tilbakekreving.kontrakter.beregning.Vedtaksresultat
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
 import no.nav.tilbakekreving.kontrakter.frontend.models.DokumentInfoDto
@@ -623,7 +625,23 @@ class Tilbakekreving internal constructor(
         totaltFeilutbetaltBeløp: BigDecimal,
         totalFeilutbetaltPeriode: Datoperiode,
         ansvarligEnhet: String?,
+        behandlingstype: Behandlingstype,
+        revurderingsårsak: TilbakekrevingRevurderingsårsak?,
     ) {
+        val revurderingsårsak = revurderingsårsak?.let { årsak ->
+            when (årsak) {
+                is TilbakekrevingRevurderingsårsak.EtterKlage -> {
+                    when (årsak.vedtakOmgjortAv) {
+                        VedtakOmgjortAv.Førsteinstansen -> Behandlingsårsakstype.REVURDERING_KLAGE_NFP.name
+                        VedtakOmgjortAv.Klageinstansen -> Behandlingsårsakstype.REVURDERING_KLAGE_KA.name
+                        else -> årsak.type.name
+                    }
+                }
+                is TilbakekrevingRevurderingsårsak.UtenKlage -> Behandlingsårsakstype.REVURDERING_OPPLYSNINGER_OM_VILKÅR.name
+                is TilbakekrevingRevurderingsårsak.Foreldelse -> Behandlingsårsakstype.REVURDERING_OPPLYSNINGER_OM_FORELDELSE.name
+                else -> årsak.type.name
+            }
+        }
         if (tilstand != TilBehandling || ansvarligSaksbehandler != Behandler.Vedtaksløsning) {
             sideeffektContext.endringObservatør.behandlingsstatusOppdatert(
                 behandlingId = behandlingId,
@@ -640,6 +658,8 @@ class Tilbakekreving internal constructor(
                 ansvarligBeslutter = ansvarligBeslutter,
                 totaltFeilutbetaltBeløp = totaltFeilutbetaltBeløp,
                 totalFeilutbetaltPeriode = totalFeilutbetaltPeriode,
+                behandlingstype = behandlingstype,
+                behandlingsårsakstype = revurderingsårsak,
             )
         }
         if (behandlingsstatus.relevantForFagsystem) {

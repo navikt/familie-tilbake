@@ -2,6 +2,7 @@ package no.nav.tilbakekreving.endring
 
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
+import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
 import no.nav.tilbakekreving.kontrakter.beregning.Vedtaksresultat
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
@@ -29,6 +30,8 @@ class EndringObservatørOppsamler : EndringObservatør {
         ansvarligBeslutter: String?,
         totaltFeilutbetaltBeløp: BigDecimal?,
         totalFeilutbetaltPeriode: Datoperiode?,
+        behandlingstype: Behandlingstype,
+        behandlingsårsakstype: String?,
     ) {
         statusoppdateringer
             .computeIfAbsent(behandlingId) { mutableListOf() }
@@ -62,6 +65,7 @@ class EndringObservatørOppsamler : EndringObservatør {
         ansvarligSaksbehandler: String,
         ansvarligBeslutter: String,
         vurderteUtbetalinger: List<VurdertUtbetaling>,
+        behandlingstype: Behandlingstype,
     ) {
         vedtakFattet.computeIfAbsent(behandlingId) { mutableListOf() }
             .add(

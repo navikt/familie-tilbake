@@ -4,7 +4,6 @@ import no.nav.tilbakekreving.kontrakter.Periode
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsresultatstype
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
-import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsårsakstype
 import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
 import no.nav.tilbakekreving.kontrakter.ytelse.YtelsestypeDTO
 import java.math.BigDecimal
@@ -29,7 +28,7 @@ data class Behandlingstilstand(
     val ansvarligSaksbehandler: String,
     val ansvarligBeslutter: String?,
     val forrigeBehandling: UUID?,
-    val revurderingOpprettetÅrsak: Behandlingsårsakstype?,
+    val revurderingOpprettetÅrsak: String?,
     val totalFeilutbetaltBeløp: BigDecimal?,
     val totalFeilutbetaltPeriode: Periode?,
 )
