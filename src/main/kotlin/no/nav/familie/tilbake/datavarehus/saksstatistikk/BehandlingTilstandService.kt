@@ -147,7 +147,7 @@ class BehandlingTilstandService(
             venterPåBruker = venterPåBruker,
             venterPåØkonomi = venterPåØkonomi,
             forrigeBehandling = forrigeBehandling?.let(Behandling::eksternBrukId),
-            revurderingOpprettetÅrsak = behandlingsårsak?.type,
+            revurderingOpprettetÅrsak = behandlingsårsak?.type?.name,
             totalFeilutbetaltBeløp = totalFeilutbetaltBeløp,
             totalFeilutbetaltPeriode = totalFeilutbetaltPeriode,
         )

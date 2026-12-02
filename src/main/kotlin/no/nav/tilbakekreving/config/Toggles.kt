@@ -6,7 +6,6 @@ import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
 import java.util.EnumMap
 
 data class Toggles(
-    val revurdering: Boolean = false,
     val manuellOpprettelse: Boolean = false,
     val varselbrevEnabled: Boolean = false,
     val nyModell: EnumMap<Toggle, Boolean> = EnumMap(Toggle::class.java),

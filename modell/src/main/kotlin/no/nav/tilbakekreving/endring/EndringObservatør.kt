@@ -4,6 +4,7 @@ import no.nav.tilbakekreving.api.v2.fagsystem.ForenkletBehandlingsstatus
 import no.nav.tilbakekreving.behandling.saksbehandling.Venter
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
+import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
 import no.nav.tilbakekreving.kontrakter.beregning.Vedtaksresultat
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
@@ -29,6 +30,8 @@ interface EndringObservatør {
         ansvarligBeslutter: String?,
         totaltFeilutbetaltBeløp: BigDecimal?,
         totalFeilutbetaltPeriode: Datoperiode?,
+        behandlingstype: Behandlingstype,
+        behandlingsårsakstype: String?,
     )
 
     fun behandlingEndret(behandlingEndret: BehandlingEndret)
@@ -45,6 +48,7 @@ interface EndringObservatør {
         ansvarligSaksbehandler: String,
         ansvarligBeslutter: String,
         vurderteUtbetalinger: List<VurdertUtbetaling>,
+        behandlingstype: Behandlingstype,
     )
 
     class BehandlingEndret internal constructor(

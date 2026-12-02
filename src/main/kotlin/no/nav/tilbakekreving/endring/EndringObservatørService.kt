@@ -56,6 +56,8 @@ class EndringObservatørService(
         ansvarligBeslutter: String?,
         totaltFeilutbetaltBeløp: BigDecimal?,
         totalFeilutbetaltPeriode: Datoperiode?,
+        behandlingstype: Behandlingstype,
+        behandlingsårsakstype: String?,
     ) {
         kafkaProducer.sendSaksdata(
             behandlingId,
@@ -67,7 +69,7 @@ class EndringObservatørService(
                 ytelsestype = ytelse.tilYtelseDTO(),
                 behandlingUuid = behandlingId,
                 referertFagsaksbehandling = eksternBehandlingId,
-                behandlingstype = applicationProperties.toggles.defaultWhenDisabled(Toggles::revurdering) { Behandlingstype.TILBAKEKREVING },
+                behandlingstype = behandlingstype,
                 behandlingsstatus = behandlingstatus,
                 behandlingsresultat = when (vedtaksresultat) {
                     Vedtaksresultat.FULL_TILBAKEBETALING -> Behandlingsresultatstype.FULL_TILBAKEBETALING
@@ -82,7 +84,7 @@ class EndringObservatørService(
                 ansvarligSaksbehandler = ansvarligSaksbehandler,
                 ansvarligBeslutter = ansvarligBeslutter,
                 forrigeBehandling = forrigeBehandlingId,
-                revurderingOpprettetÅrsak = applicationProperties.toggles.defaultWhenDisabled(Toggles::revurdering) { null },
+                revurderingOpprettetÅrsak = behandlingsårsakstype,
                 totalFeilutbetaltBeløp = totaltFeilutbetaltBeløp,
                 totalFeilutbetaltPeriode = totalFeilutbetaltPeriode?.let { Periode(it.fom, it.tom) },
             ),
@@ -151,6 +153,7 @@ class EndringObservatørService(
         ansvarligSaksbehandler: String,
         ansvarligBeslutter: String,
         vurderteUtbetalinger: List<VurdertUtbetaling>,
+        behandlingstype: Behandlingstype,
     ) {
         val logContext = SecureLog.Context.medBehandling(eksternFagsystemId, behandlingId.toString())
         kafkaProducer.sendVedtaksdata(
@@ -160,7 +163,7 @@ class EndringObservatørService(
                 ytelsestype = ytelse.tilYtelseDTO(),
                 fagsystem = ytelse.tilFagsystemDTO(),
                 behandlingUuid = behandlingId,
-                behandlingstype = applicationProperties.toggles.defaultWhenDisabled(Toggles::revurdering) { Behandlingstype.TILBAKEKREVING },
+                behandlingstype = behandlingstype,
                 erBehandlingManueltOpprettet = applicationProperties.toggles.defaultWhenDisabled(Toggles::manuellOpprettelse) { false },
                 behandlingOpprettetTidspunkt = behandlingOpprettet,
                 vedtakFattetTidspunkt = vedtakFattetTidspunkt,

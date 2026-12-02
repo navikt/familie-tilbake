@@ -720,6 +720,8 @@ class Behandling internal constructor(
             totaltFeilutbetaltBeløp = kravgrunnlag.entry.feilutbetaltBeløpForAllePerioder(),
             totalFeilutbetaltPeriode = fullstendigPeriode(),
             ansvarligEnhet = enhet?.kode,
+            behandlingstype = type,
+            revurderingsårsak = revurderingsårsak,
         )
     }
 
@@ -971,6 +973,7 @@ class Behandling internal constructor(
                     ),
                 )
             },
+            behandlingstype = type,
         )
     }
 
