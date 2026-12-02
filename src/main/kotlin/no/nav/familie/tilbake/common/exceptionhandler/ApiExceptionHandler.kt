@@ -5,6 +5,7 @@ import no.nav.familie.tilbake.kontrakter.Ressurs
 import no.nav.familie.tilbake.kontrakter.objectMapper
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.TracedLogger
+import no.nav.familie.tilbake.log.callId
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.integrasjoner.feil.UnexpectedResponseException
 import no.nav.tilbakekreving.kontrakter.frontend.models.ErrorDto
@@ -67,7 +68,14 @@ class ApiExceptionHandler {
             is ModellFeil.BehandlingIkkeEndretException -> HttpStatus.CONFLICT
             is ModellFeil.IkkeFunnetException -> HttpStatus.NOT_FOUND
         }
-        return ResponseEntity.status(status).body(ErrorDto(feil.tittel, feil.melding))
+        return ResponseEntity.status(status)
+            .body(
+                ErrorDto(
+                    feil.tittel,
+                    feil.melding,
+                    traceId = callId() ?: "ukjent",
+                ),
+            )
     }
 
     @ExceptionHandler(UnexpectedResponseException::class)
@@ -85,6 +93,7 @@ class ApiExceptionHandler {
                     ErrorDto(
                         tittel = "Du har ikke tilgang",
                         melding = meldingFraRespons(exception.response) ?: exception.message ?: "Ukjent feil",
+                        traceId = callId() ?: "ukjent",
                     ),
                 )
         }
@@ -93,6 +102,7 @@ class ApiExceptionHandler {
                 ErrorDto(
                     tittel = "Feilet under kall til ${exception.endpoint}",
                     melding = exception.message ?: "Ukjent feil",
+                    traceId = callId() ?: "ukjent",
                 ),
             )
     }
