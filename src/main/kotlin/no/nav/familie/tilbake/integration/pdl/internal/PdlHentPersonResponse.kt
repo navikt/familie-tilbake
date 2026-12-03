@@ -16,7 +16,7 @@ data class PdlPerson(
 data class PdlPersonData(
     @JsonProperty("foedselsdato") val fødsel: List<PdlFødselsDato>,
     val navn: List<PdlNavn>,
-    @JsonProperty("kjoenn") val kjønn: List<PdlKjønn>,
+    @JsonProperty("kjoenn") val kjønn: List<PdlKjønn>?,
     @JsonProperty("doedsfall") val dødsfall: List<PdlDødsfall> = emptyList(),
     @JsonProperty("folkeregisteridentifikator") val identer: List<PdlFolkeregisteridentifikator>,
 )

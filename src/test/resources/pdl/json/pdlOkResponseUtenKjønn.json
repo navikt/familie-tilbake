@@ -1,0 +1,24 @@
+{
+  "data": {
+    "person": {
+      "navn": [
+        {
+          "fornavn": "ENGASJERT",
+          "etternavn": "FYR"
+        }
+      ],
+      "foedselsdato": [
+        {
+          "foedselsdato": "1955-09-13"
+        }
+      ],
+      "folkeregisteridentifikator": [
+        {
+          "identifikasjonsnummer": "12345678910",
+          "status": "I_BRUK",
+          "type": "DNR"
+        }
+      ]
+    }
+  }
+}

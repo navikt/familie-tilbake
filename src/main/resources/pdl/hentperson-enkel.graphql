@@ -1,4 +1,4 @@
-query($ident: ID!) {person: hentPerson(ident: $ident) {
+query($ident: ID!, $hentKjoenn: Boolean!) {person: hentPerson(ident: $ident) {
     foedselsdato {
         foedselsdato
     }
@@ -7,7 +7,7 @@ query($ident: ID!) {person: hentPerson(ident: $ident) {
         mellomnavn
         etternavn
     }
-    kjoenn {
+    kjoenn @include(if: $hentKjoenn) {
         kjoenn
     }
     doedsfall {

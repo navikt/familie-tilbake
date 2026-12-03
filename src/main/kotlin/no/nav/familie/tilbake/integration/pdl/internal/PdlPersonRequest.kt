@@ -1,7 +1,7 @@
 package no.nav.familie.tilbake.integration.pdl.internal
 
-data class PdlPersonRequest(
-    val variables: PdlPersonRequestVariables,
+data class PdlPersonRequest<T>(
+    val variables: T,
     val query: String,
 )
 
