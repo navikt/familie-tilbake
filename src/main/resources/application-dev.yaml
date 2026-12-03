@@ -29,6 +29,7 @@ tilbakekreving:
       EndretKravgrunnlagVisning: true
       KravBortfalt: true
       Revurdering: true
+      Brevutsending: true
   tilgangsstyring:
     grupper:
       ts:
