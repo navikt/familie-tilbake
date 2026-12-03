@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import no.nav.tilbakekreving.UtenforScope
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
 import no.nav.tilbakekreving.bortfaltStatusmelding
+import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.e2e.kravgrunnlagMedBeløp
@@ -159,7 +160,7 @@ class StatusmeldingBortfaltTest {
             vurderFakta(faktastegVurdering(perioder = listOf(1.januar(2021) til 31.januar(2021))))
         }
         tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", saksbehandlerContext())
-        tilbakekreving.håndter(VarselbrevJournalføringHendelse(tilbakekreving.brevHistorikk.sisteVarselbrev()!!.id, "123456789", "1234"), systemContext())
+        tilbakekreving.håndter(VarselbrevJournalføringHendelse(tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id, "123456789", "1234"), systemContext())
 
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 

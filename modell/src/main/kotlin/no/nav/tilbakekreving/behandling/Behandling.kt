@@ -41,12 +41,10 @@ import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
 import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
 import no.nav.tilbakekreving.behandlingslogg.LoggInnslag
 import no.nav.tilbakekreving.behandlingslogg.Rolle
-import no.nav.tilbakekreving.behov.InfobrevDistribusjonBehov
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
-import no.nav.tilbakekreving.behov.VarselbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.beregning.Beregning
 import no.nav.tilbakekreving.beregning.delperiode.Delperiode
@@ -62,6 +60,7 @@ import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.breeeev.standardtekster.bortfaltKravgrunnlag.KravBortfaltTekster
 import no.nav.tilbakekreving.brev.BrevHistorikk
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brev.VarselbrevInfo
 import no.nav.tilbakekreving.brev.Vedtaksbrev
@@ -103,7 +102,6 @@ import no.nav.tilbakekreving.kontrakter.periode.Datoperiode.Companion.overordnet
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.RelevantMomentTypeGodTro
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.SærligGrunnType
-import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.tekst.slåSammen
 import no.nav.tilbakekreving.tilstand.Tilstand
@@ -408,50 +406,21 @@ class Behandling internal constructor(
         )
     }
 
-    internal fun lagInfobrevDistribusjonBehov(
+    internal fun lagDistribuerJournalpostBehov(
         brevId: UUID,
         fagsakId: String,
         journalpostId: String,
         dokumentInfoId: String,
         ytelse: Ytelse,
-    ) = InfobrevDistribusjonBehov(
+        brevtype: Brevtype,
+    ) = DistribuerJournalpostBehov(
         brevId = brevId,
         behandlingId = id,
         fagsakId = fagsakId,
         journalpostId = journalpostId,
         dokumentInfoId = dokumentInfoId,
         ytelse = ytelse,
-    )
-
-    internal fun lagVarselbrevDistribusjonBehov(
-        journalpostId: String,
-        ytelse: Ytelse,
-        brevId: UUID,
-        fagsakId: String,
-        dokumentInfoId: String,
-    ) = VarselbrevDistribusjonBehov(
-        behandlingId = id,
-        journalpostId = journalpostId,
-        fagsakId = fagsakId,
-        ytelse = ytelse,
-        brevId = brevId,
-        behandlerIdent = ansvarligSaksbehandler.ident,
-        dokumentInfoId = dokumentInfoId,
-    )
-
-    internal fun lagVedtaksbrevDistribusjonBehov(
-        journalpostId: String,
-        dokumentInfoId: String,
-        brevId: UUID,
-        fagsystem: FagsystemDTO,
-        fagsakId: String,
-    ) = VedtaksbrevDistribusjonBehov(
-        behandlingId = id,
-        brevId = brevId,
-        journalpostId = journalpostId,
-        fagsystem = fagsystem,
-        fagsakId = fagsakId,
-        dokumentInfoId = dokumentInfoId,
+        brevtype = brevtype,
     )
 
     internal fun venter(klokke: Klokke): Venter? = steg().firstNotNullOfOrNull { it.venter(klokke) }

@@ -6,19 +6,19 @@ import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.api.v1.dto.BehandlerRolle
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.beslutterContext
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.godkjenning
-import no.nav.tilbakekreving.hendelse.DistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
 import no.nav.tilbakekreving.hendelse.JournalføringHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.periode.til
@@ -69,10 +69,11 @@ class FrontendE2ETest {
         )
 
         tilbakekreving.håndter(
-            VarselbrevDistribueringHendelse(
+            DistribuerJournalpostHendelse(
                 brevId = varselbrevId,
                 journalpostId = "1234",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VARSELBREV,
             ),
             systemContext(),
         )
@@ -111,12 +112,11 @@ class FrontendE2ETest {
         )
         tilbakekreving.frontendDtoForBehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(), true, BehandlerRolle.BESLUTTER).status shouldBe Behandlingsstatus.DISTRIUBER_VEDTAK
         tilbakekreving.håndter(
-            DistribusjonHendelse(
-                behandlingId = UUID.randomUUID(),
-                brevId = (behovOppsamler.behovListe.last() as VedtaksbrevDistribusjonBehov).brevId,
-                fagsakId = tilbakekreving.eksternFagsak.eksternId(),
+            DistribuerJournalpostHendelse(
+                brevId = (behovOppsamler.behovListe.last() as DistribuerJournalpostBehov).brevId,
                 journalpostId = "123",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VEDTAKSBREV,
             ),
             systemContext(),
         )

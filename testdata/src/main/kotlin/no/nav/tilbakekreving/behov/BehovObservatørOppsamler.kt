@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.behov
 
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 
 class BehovObservatørOppsamler() : BehovObservatør {
@@ -19,12 +20,6 @@ class BehovObservatørOppsamler() : BehovObservatør {
     }
 
     override fun håndter(
-        behov: VarselbrevDistribusjonBehov,
-    ) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(
         behov: BrukerinfoBehov,
     ) {
         behovListe.add(behov)
@@ -38,15 +33,11 @@ class BehovObservatørOppsamler() : BehovObservatør {
         behovListe.add(behov)
     }
 
-    override fun håndter(behov: VedtaksbrevDistribusjonBehov) {
+    override fun håndter(behov: DistribuerJournalpostBehov) {
         behovListe.add(behov)
     }
 
     override fun håndter(behov: InfobrevJournalføringBehov) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(behov: InfobrevDistribusjonBehov) {
         behovListe.add(behov)
     }
 
@@ -62,11 +53,12 @@ class BehovObservatørOppsamler() : BehovObservatør {
         )
     }
 
-    fun distribuerHendelseFor(): VarselbrevDistribueringHendelse {
-        return VarselbrevDistribueringHendelse(
+    fun distribuerHendelseFor(): DistribuerJournalpostHendelse {
+        return DistribuerJournalpostHendelse(
             journalpostId = "",
             dokumentInfoId = "",
-            brevId = (behovListe.last() as VarselbrevDistribusjonBehov).brevId,
+            brevId = (behovListe.last() as DistribuerJournalpostBehov).brevId,
+            brevtype = Brevtype.VARSELBREV,
         )
     }
 }

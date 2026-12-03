@@ -6,7 +6,7 @@ import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.behandling.BegrunnelseForUnntak
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.beslutterContext
 import no.nav.tilbakekreving.brukerinfoHendelse
@@ -64,10 +64,7 @@ class DistribuerVedtaTest {
             systemContext(),
         )
         tilbakekreving.håndter(
-            distribusjon(
-                brevId = brevId,
-                fagsakId = tilbakekreving.eksternFagsak.eksternId(),
-            ),
+            distribusjon(brevId = brevId),
             systemContext(),
         )
         tilbakekreving.tilstand shouldBe Avsluttet
@@ -88,7 +85,7 @@ class DistribuerVedtaTest {
         )
 
         tilbakekreving.håndter(Påminnelse(LocalDateTime.now()), systemContext(behovObservatør = oppsamler))
-        val vedtaksbrevBehov = oppsamler.behovListe.filterIsInstance<VedtaksbrevDistribusjonBehov>()
+        val vedtaksbrevBehov = oppsamler.behovListe.filterIsInstance<DistribuerJournalpostBehov>()
 
         vedtaksbrevBehov.shouldHaveSize(2)
         vedtaksbrevBehov.map { it.journalpostId }.distinct().shouldHaveSize(1)

@@ -9,11 +9,13 @@ import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behandling.saksbehandling.Foreldelsesteg
 import no.nav.tilbakekreving.behandlingslogg.Behandlingslogg
 import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.kontrakter.frontend.models.RolleDto
 import no.nav.tilbakekreving.kontrakter.periode.til
@@ -70,7 +72,7 @@ class Behandlingslogg {
         tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", saksbehandlerContext(behandlingslogg = behandlingslogg))
         tilbakekreving.håndter(
             hendelse = VarselbrevJournalføringHendelse(
-                varselbrevId = tilbakekreving.brevHistorikk.sisteVarselbrev()!!.id,
+                varselbrevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
                 journalpostId = "123",
                 dokumentInfoId = "321",
             ),
@@ -78,10 +80,11 @@ class Behandlingslogg {
         )
 
         tilbakekreving.håndter(
-            hendelse = VarselbrevDistribueringHendelse(
-                brevId = tilbakekreving.brevHistorikk.sisteVarselbrev()!!.id,
+            hendelse = DistribuerJournalpostHendelse(
+                brevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
                 journalpostId = "123",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VARSELBREV,
             ),
             sideeffektContext = systemContext(behandlingslogg = behandlingslogg),
         )

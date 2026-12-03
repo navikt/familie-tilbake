@@ -15,7 +15,7 @@ data class InformasjonsbrevEntity(
 ) {
     fun fraEntity(id: UUID, opprettet: LocalDateTime) = Informasjonsbrev(
         id = id,
-        type = type,
+        undertype = type,
         journalpostId = journalpostId,
         dokumentInfoId = dokumentInfoId,
         sendtTid = sendtTid,

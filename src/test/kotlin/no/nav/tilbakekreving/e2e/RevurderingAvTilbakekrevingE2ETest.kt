@@ -225,7 +225,7 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         val vedtakId = KravgrunnlagGenerator.nextPaddedId(6)
         val opprinneligBehandlingId = gjørBehandlingKlarTilRevurdering(fagsystemId, vedtakId)
 
-        tilbakekreving(opprinneligBehandlingId).brevHistorikk.sisteVedtaksbrev().shouldBeInstanceOf<Vedtaksbrev> {
+        tilbakekreving(opprinneligBehandlingId).brevHistorikk.nåværende().entry.shouldBeInstanceOf<Vedtaksbrev> {
             it.vedtaksbrevType shouldBe Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG
         }
 
@@ -269,7 +269,7 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
             behandlingId = revurderingBehandlingId,
             stegData = BehandlingsstegGenerator.lagGodkjennVedtakVurdering(),
         )
-        tilbakekreving(revurderingBehandlingId).brevHistorikk.sisteVedtaksbrev().shouldBeInstanceOf<Vedtaksbrev> {
+        tilbakekreving(revurderingBehandlingId).brevHistorikk.nåværende().entry.shouldBeInstanceOf<Vedtaksbrev> {
             it.vedtaksbrevType shouldBe Vedtaksbrev.Vedtaksbrevtype.REVURDERING
         }
     }
@@ -280,7 +280,7 @@ class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
         val vedtakId = KravgrunnlagGenerator.nextPaddedId(6)
         val opprinneligBehandlingId = gjørBehandlingKlarTilRevurdering(fagsystemId, vedtakId)
 
-        tilbakekreving(opprinneligBehandlingId).brevHistorikk.sisteVedtaksbrev().shouldBeInstanceOf<Vedtaksbrev> {
+        tilbakekreving(opprinneligBehandlingId).brevHistorikk.nåværende().entry.shouldBeInstanceOf<Vedtaksbrev> {
             it.vedtaksbrevType shouldBe Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG
         }
 

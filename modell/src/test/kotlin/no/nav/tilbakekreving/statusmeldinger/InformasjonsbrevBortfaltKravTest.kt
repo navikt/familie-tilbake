@@ -17,9 +17,10 @@ import no.nav.tilbakekreving.behandling.TilbakekrevingRevurderingsårsak
 import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behandling.medBigQuery
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.InfobrevDistribusjonBehov
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.bortfaltStatusmelding
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Informasjonsbrev
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
@@ -27,7 +28,7 @@ import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.feil.ModellFeil
-import no.nav.tilbakekreving.hendelse.InfobrevDistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import no.nav.tilbakekreving.kravgrunnlag
@@ -65,7 +66,7 @@ class InformasjonsbrevBortfaltKravTest {
 
         tilbakekreving.tilstand shouldBe JournalførInfobrevForBortfaltKrav
         val informasjonsbrev = tilbakekreving.brevHistorikk.nåværende().entry.shouldBeInstanceOf<Informasjonsbrev>()
-        informasjonsbrev.type shouldBe Informasjonsbrevtype.BORTFALT_KRAV
+        informasjonsbrev.undertype shouldBe Informasjonsbrevtype.BORTFALT_KRAV
         informasjonsbrev.journalpostId.shouldBeNull()
         informasjonsbrev.sendtTid shouldBe 2.juni(2026)
 
@@ -156,14 +157,14 @@ class InformasjonsbrevBortfaltKravTest {
         )
 
         tilbakekreving.tilstand shouldBe DistribuerInfobrevForBortfaltKrav
-        oppsamler.behovListe.filterIsInstance<InfobrevDistribusjonBehov>().forSingle { behov ->
+        oppsamler.behovListe.filterIsInstance<DistribuerJournalpostBehov>().forSingle { behov ->
             behov.brevId shouldBe brevId
             behov.journalpostId shouldBe "infobrev-journalpost"
             behov.dokumentInfoId shouldBe "infobrev-dokument"
         }
 
         tilbakekreving.håndter(
-            InfobrevDistribusjonHendelse(infobrevId = brevId, journalpostId = "infobrev-journalpost", dokumentInfoId = "infobrev-dokument"),
+            DistribuerJournalpostHendelse(brevId = brevId, journalpostId = "infobrev-journalpost", dokumentInfoId = "infobrev-dokument", brevtype = Brevtype.INFORMASJONSBREV),
             systemContext(),
         )
 
@@ -176,7 +177,7 @@ class InformasjonsbrevBortfaltKravTest {
         tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()))
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
         tilbakekreving.håndter(InfobrevJournalføringHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext())
-        tilbakekreving.håndter(InfobrevDistribusjonHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext())
+        tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext())
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
 
         shouldThrow<ModellFeil.UgyldigOperasjonException> {
@@ -197,7 +198,7 @@ class InformasjonsbrevBortfaltKravTest {
         tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()).medBigQuery(bigQuery))
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
         tilbakekreving.håndter(InfobrevJournalføringHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext().medBigQuery(bigQuery))
-        tilbakekreving.håndter(InfobrevDistribusjonHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext().medBigQuery(bigQuery))
+        tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext().medBigQuery(bigQuery))
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
         bigQuery.behandlinger.forOne {

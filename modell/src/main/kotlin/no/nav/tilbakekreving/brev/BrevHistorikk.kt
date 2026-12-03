@@ -35,13 +35,9 @@ class BrevHistorikk(
         return HistorikkReferanse(this, historikk.last().id)
     }
 
-    fun sisteVarselbrev(): Varselbrev? {
-        return historikk.filterIsInstance<Varselbrev>().lastOrNull()
-    }
-
-    fun sisteVedtaksbrev(): Vedtaksbrev? {
-        return historikk.filterIsInstance<Vedtaksbrev>().lastOrNull()
-    }
+    internal inline fun <reified T : Brev> sisteAv(): T? = historikk
+        .filterIsInstance<T>()
+        .lastOrNull()
 
     fun alleSendteVedtaksbrev(): List<DokumentInfoDto> =
         historikk.filterIsInstance<Vedtaksbrev>().mapNotNull { brev ->

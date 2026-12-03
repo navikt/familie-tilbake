@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 sealed interface Brev : Historikk.HistorikkInnslag<UUID> {
+    val type: Brevtype
     var journalpostId: String?
     var dokumentInfoId: String?
     var sendtTid: LocalDate

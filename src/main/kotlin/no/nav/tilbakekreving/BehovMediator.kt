@@ -4,37 +4,31 @@ import no.nav.familie.tilbake.common.exceptionhandler.Feil
 import no.nav.familie.tilbake.integration.kafka.KafkaProducer
 import no.nav.familie.tilbake.integration.pdl.PdlClient
 import no.nav.familie.tilbake.integration.pdl.internal.PdlKjønnType
-import no.nav.familie.tilbake.kontrakter.dokdist.Distribusjonstidspunkt
-import no.nav.familie.tilbake.kontrakter.dokdist.Distribusjonstype
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.tilbakekreving.api.v2.fagsystem.behov.FagsysteminfoBehovHendelse
 import no.nav.tilbakekreving.behov.Behov
 import no.nav.tilbakekreving.behov.BrukerinfoBehov
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.FagsysteminfoBehov
-import no.nav.tilbakekreving.behov.InfobrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
 import no.nav.tilbakekreving.behov.KorrigertKravgrunnlagBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
-import no.nav.tilbakekreving.behov.VarselbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
+import no.nav.tilbakekreving.brev.DistribusjonService
 import no.nav.tilbakekreving.brev.informasjonsbrev.InformasjonsbrevService
 import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
 import no.nav.tilbakekreving.brev.vedtaksbrev.NyVedtaksbrevService
 import no.nav.tilbakekreving.config.FeatureService
 import no.nav.tilbakekreving.hendelse.BrukerinfoHendelse
-import no.nav.tilbakekreving.hendelse.DistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
-import no.nav.tilbakekreving.hendelse.InfobrevDistribusjonHendelse
 import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
 import no.nav.tilbakekreving.hendelse.JournalføringHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
-import no.nav.tilbakekreving.integrasjoner.dokdistfordeling.DokdistClient
 import no.nav.tilbakekreving.integrasjoner.oppdrag.OppdragRestClient
 import no.nav.tilbakekreving.integrasjoner.oppdrag.kontrakter.KodeAksjonDto
 import no.nav.tilbakekreving.kontrakter.bruker.Kjønn
@@ -47,7 +41,7 @@ class BehovMediator(
     private val pdlClient: PdlClient,
     private val iverksettService: IverksettService,
     private val kafkaProducer: KafkaProducer,
-    private val dokdistService: DokdistClient,
+    private val distribusjonService: DistribusjonService,
     private val forhåndsvarselService: ForhåndsvarselService,
     private val vedtaksbrevService: NyVedtaksbrevService,
     private val informasjonsbrevService: InformasjonsbrevService,
@@ -115,26 +109,6 @@ class BehovMediator(
                 )
             }
 
-            is VarselbrevDistribusjonBehov -> {
-                dokdistService.brevTilUtsending(
-                    behandlingId = behov.behandlingId,
-                    journalpostId = behov.journalpostId,
-                    fagsystem = behov.ytelse.tilFagsystemDTO(),
-                    distribusjonstype = Distribusjonstype.VIKTIG,
-                    distribusjonstidspunkt = Distribusjonstidspunkt.KJERNETID,
-                    adresse = null,
-                    logContext = logContext,
-                )
-                tilbakekreving.håndter(
-                    VarselbrevDistribueringHendelse(
-                        brevId = behov.brevId,
-                        journalpostId = behov.journalpostId,
-                        dokumentInfoId = behov.dokumentInfoId,
-                    ),
-                    sideeffektContext,
-                )
-            }
-
             is FagsysteminfoBehov -> {
                 val logContext = SecureLog.Context.utenBehandling(behov.eksternFagsakId)
                 kafkaProducer.sendKafkaEvent(
@@ -192,19 +166,6 @@ class BehovMediator(
                 )
             }
 
-            is VedtaksbrevDistribusjonBehov -> {
-                vedtaksbrevService.distribuereVedtaksbrev(behov, logContext)
-                tilbakekreving.håndter(
-                    DistribusjonHendelse(
-                        behandlingId = behov.behandlingId,
-                        brevId = behov.brevId,
-                        fagsakId = behov.fagsakId,
-                        journalpostId = behov.journalpostId,
-                        dokumentInfoId = behov.dokumentInfoId,
-                    ),
-                    sideeffektContext,
-                )
-            }
             is KorrigertKravgrunnlagBehov -> korrigerKravgrunnlag(behov, tilbakekreving, sideeffektContext)
             is InfobrevJournalføringBehov -> {
                 val journalpost = informasjonsbrevService.journalførInformasjonsbrev(behov)
@@ -233,7 +194,18 @@ class BehovMediator(
                 )
             }
 
-            is InfobrevDistribusjonBehov -> distribuerInformasjonsbrev(behov, tilbakekreving, sideeffektContext, logContext)
+            is DistribuerJournalpostBehov -> {
+                distribusjonService.distribuerJournalpost(behov, logContext)
+                tilbakekreving.håndter(
+                    DistribuerJournalpostHendelse(
+                        brevId = behov.brevId,
+                        journalpostId = behov.journalpostId,
+                        dokumentInfoId = behov.dokumentInfoId,
+                        brevtype = behov.brevtype,
+                    ),
+                    sideeffektContext,
+                )
+            }
             is KravgrunnlagForRevurderingBehov -> tilbakekreving.håndter(hentKravgrunnlagForRevurdering(behov), behov.revurderingsårsak, sideeffektContext)
         }
     }
@@ -244,23 +216,6 @@ class BehovMediator(
             kodeAksjon = KodeAksjonDto.HENT_KRAVGRUNNLAG_FOR_DANNING_AV_NYTT_TILBAKEKREVINGSVEDTAK,
         )
         return KravgrunnlagMapper.tilKravgrunnlagHendelse(oppdatertKravgrunnlag, SystemKlokke, henteårsak = Henteårsak.KORRIGERING_AV_KRAV)
-    }
-
-    private fun distribuerInformasjonsbrev(
-        behov: InfobrevDistribusjonBehov,
-        tilbakekreving: Tilbakekreving,
-        sideeffektContext: SideeffektContext,
-        logContext: SecureLog.Context,
-    ) {
-        informasjonsbrevService.distribuerInformasjonsbrev(behov, logContext)
-        tilbakekreving.håndter(
-            InfobrevDistribusjonHendelse(
-                infobrevId = behov.brevId,
-                journalpostId = behov.journalpostId,
-                dokumentInfoId = behov.dokumentInfoId,
-            ),
-            sideeffektContext,
-        )
     }
 
     internal fun korrigerKravgrunnlag(

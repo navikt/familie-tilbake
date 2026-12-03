@@ -3,14 +3,12 @@ package no.nav.tilbakekreving
 import no.nav.tilbakekreving.behov.Behov
 import no.nav.tilbakekreving.behov.BehovObservatør
 import no.nav.tilbakekreving.behov.BrukerinfoBehov
+import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.FagsysteminfoBehov
-import no.nav.tilbakekreving.behov.InfobrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
-import no.nav.tilbakekreving.behov.VarselbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 
 class Observatør() : BehovObservatør {
@@ -33,12 +31,6 @@ class Observatør() : BehovObservatør {
     }
 
     override fun håndter(
-        behov: VarselbrevDistribusjonBehov,
-    ) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(
         behov: BrukerinfoBehov,
     ) {
         behovListe.add(behov)
@@ -52,15 +44,11 @@ class Observatør() : BehovObservatør {
         behovListe.add(behov)
     }
 
-    override fun håndter(behov: VedtaksbrevDistribusjonBehov) {
+    override fun håndter(behov: DistribuerJournalpostBehov) {
         behovListe.add(behov)
     }
 
     override fun håndter(behov: InfobrevJournalføringBehov) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(behov: InfobrevDistribusjonBehov) {
         behovListe.add(behov)
     }
 

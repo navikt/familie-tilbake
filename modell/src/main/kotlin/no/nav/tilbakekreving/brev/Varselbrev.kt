@@ -7,7 +7,7 @@ import no.nav.tilbakekreving.aktør.Bruker
 import no.nav.tilbakekreving.behandling.Forhåndsvarselinfo
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.entities.BrevEntity
-import no.nav.tilbakekreving.entities.Brevtype
+import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.VarselbrevEntity
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.historikk.HistorikkReferanse
@@ -28,6 +28,8 @@ data class Varselbrev(
     private var tekstFraSaksbehandler: String,
     override val opprettet: LocalDateTime,
 ) : Brev {
+    override val type = Brevtype.VARSELBREV
+
     fun hentVarsletBeløp(): Long {
         return kravgrunnlag.entry.feilutbetaltBeløpForAllePerioder().toLong()
     }
@@ -69,7 +71,7 @@ data class Varselbrev(
         return BrevEntity(
             id = id,
             tilbakekrevingRef = tilbakekrevingId,
-            brevtype = Brevtype.VARSELBREV,
+            brevtype = BrevtypeEntity.VARSELBREV,
             varselbrevEntity = VarselbrevEntity(
                 id = id,
                 kravgrunnlagRef = kravgrunnlag.tilEntity(),

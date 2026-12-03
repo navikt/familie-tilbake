@@ -5,11 +5,12 @@ import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.fagsysteminfoHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
@@ -64,10 +65,11 @@ class SendVarselbrevTest {
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 
         tilbakekreving.håndter(
-            VarselbrevDistribueringHendelse(
+            DistribuerJournalpostHendelse(
                 brevId = varselbrev.first().info.id,
                 journalpostId = "1234",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VARSELBREV,
             ),
             systemContext(),
         )
@@ -119,10 +121,11 @@ class SendVarselbrevTest {
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 
         tilbakekreving.håndter(
-            VarselbrevDistribueringHendelse(
+            DistribuerJournalpostHendelse(
                 brevId = varselbrevBehov.first().info.id,
                 journalpostId = "1234",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VARSELBREV,
             ),
             systemContext(),
         )

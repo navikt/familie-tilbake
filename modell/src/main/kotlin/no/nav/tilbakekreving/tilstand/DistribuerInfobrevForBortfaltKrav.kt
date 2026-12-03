@@ -6,8 +6,11 @@ import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.UtenforScope
 import no.nav.tilbakekreving.behandling.Behandling
 import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
+import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.brev.Informasjonsbrev
 import no.nav.tilbakekreving.feil.ModellFeil
-import no.nav.tilbakekreving.hendelse.InfobrevDistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import java.time.Duration
@@ -19,19 +22,26 @@ object DistribuerInfobrevForBortfaltKrav : Tilstand {
     override fun behandlingsstatus(behandling: Behandling, klokke: Klokke): BehandlingsstatusModell = BehandlingsstatusModell.TIL_BEHANDLING
 
     override fun entering(tilbakekreving: Tilbakekreving, sideeffektContext: SideeffektContext) {
-        tilbakekreving.trengerInfobrevDistribusjon(sideeffektContext)
+        tilbakekreving.trengerDistribusjon<Informasjonsbrev>(sideeffektContext)
     }
 
     override fun håndter(tilbakekreving: Tilbakekreving, påminnelse: Påminnelse, sideeffektContext: SideeffektContext) {
-        tilbakekreving.trengerInfobrevDistribusjon(sideeffektContext)
+        tilbakekreving.trengerDistribusjon<Informasjonsbrev>(sideeffektContext)
     }
 
     override fun håndter(
         tilbakekreving: Tilbakekreving,
-        infobrevDistribusjonHendelse: InfobrevDistribusjonHendelse,
+        distribuerJournalpostHendelse: DistribuerJournalpostHendelse,
         sideeffektContext: SideeffektContext,
     ) {
+        if (distribuerJournalpostHendelse.brevtype != Brevtype.INFORMASJONSBREV) {
+            throw ModellFeil.UgyldigOperasjonException(
+                "Forventet ikke distribusjon av ${distribuerJournalpostHendelse.brevtype} i ${DistribuerVarselbrev.tilbakekrevingTilstand}",
+                tilbakekreving.sporingsinformasjon(),
+            )
+        }
         tilbakekreving.byttTilstand(AvsluttetUtenVedtak, sideeffektContext)
+        distribuerJournalpostHendelse.logg(tilbakekreving, Behandlingsloggstype.INFORMASJONSBREV_SENDT, sideeffektContext)
     }
 
     override fun validerInnenforScope(tilbakekreving: Tilbakekreving) {

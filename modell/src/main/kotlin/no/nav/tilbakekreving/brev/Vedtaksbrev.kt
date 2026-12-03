@@ -2,7 +2,7 @@ package no.nav.tilbakekreving.brev
 
 import no.nav.tilbakekreving.Klokke
 import no.nav.tilbakekreving.entities.BrevEntity
-import no.nav.tilbakekreving.entities.Brevtype
+import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.VedtaksbrevEntity
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -16,6 +16,8 @@ data class Vedtaksbrev(
     override val opprettet: LocalDateTime,
     val vedtaksbrevType: Vedtaksbrevtype,
 ) : Brev {
+    override val type = Brevtype.VEDTAKSBREV
+
     override fun brevSendt(journalpostId: String, dokumentInfoId: String) {
         this.journalpostId = journalpostId
         this.dokumentInfoId = dokumentInfoId
@@ -25,7 +27,7 @@ data class Vedtaksbrev(
         return BrevEntity(
             id = id,
             tilbakekrevingRef = tilbakekrevingId,
-            brevtype = Brevtype.VEDTAKSBREV,
+            brevtype = BrevtypeEntity.VEDTAKSBREV,
             varselbrevEntity = null,
             vedtaksbrevEntity = VedtaksbrevEntity(
                 id = id,

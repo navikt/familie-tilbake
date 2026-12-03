@@ -5,9 +5,13 @@ import no.nav.tilbakekreving.SideeffektContext
 import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.behandling.Behandling
 import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
+import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.brev.Varselbrev
+import no.nav.tilbakekreving.feil.ModellFeil
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import java.time.Duration
 
@@ -18,19 +22,26 @@ object DistribuerVarselbrev : Tilstand {
     override fun behandlingsstatus(behandling: Behandling, klokke: Klokke): BehandlingsstatusModell = BehandlingsstatusModell.TIL_BEHANDLING
 
     override fun entering(tilbakekreving: Tilbakekreving, sideeffektContext: SideeffektContext) {
-        tilbakekreving.trengerVarselbrevDistribusjon(sideeffektContext)
+        tilbakekreving.trengerDistribusjon<Varselbrev>(sideeffektContext)
     }
 
     override fun håndter(tilbakekreving: Tilbakekreving, påminnelse: Påminnelse, sideeffektContext: SideeffektContext) {
-        tilbakekreving.trengerVarselbrevDistribusjon(sideeffektContext)
+        tilbakekreving.trengerDistribusjon<Varselbrev>(sideeffektContext)
     }
 
     override fun håndter(
         tilbakekreving: Tilbakekreving,
-        varselbrevDistribueringHendelse: VarselbrevDistribueringHendelse,
+        distribuerJournalpostHendelse: DistribuerJournalpostHendelse,
         sideeffektContext: SideeffektContext,
     ) {
+        if (distribuerJournalpostHendelse.brevtype != Brevtype.VARSELBREV) {
+            throw ModellFeil.UgyldigOperasjonException(
+                "Forventet ikke distribusjon av ${distribuerJournalpostHendelse.brevtype} i $tilbakekrevingTilstand",
+                tilbakekreving.sporingsinformasjon(),
+            )
+        }
         tilbakekreving.byttTilstand(TilBehandling, sideeffektContext)
+        distribuerJournalpostHendelse.logg(tilbakekreving, Behandlingsloggstype.FORHÅNDSVARSEL_SENDT, sideeffektContext)
     }
 
     override fun håndter(tilbakekreving: Tilbakekreving, statusmeldingHendelse: EndretStatusmeldingHendelse, sideeffektContext: SideeffektContext) {

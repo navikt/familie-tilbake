@@ -11,10 +11,9 @@ import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.hendelse.AvsluttetStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.BrukerinfoHendelse
-import no.nav.tilbakekreving.hendelse.DistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.InfobrevDistribusjonHendelse
 import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
 import no.nav.tilbakekreving.hendelse.JournalføringHendelse
@@ -22,7 +21,6 @@ import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.hendelse.SperretStatusmeldingHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevDistribueringHendelse
 import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import java.time.Duration
@@ -97,18 +95,10 @@ internal sealed interface Tilstand {
 
     fun håndter(
         tilbakekreving: Tilbakekreving,
-        infobrevDistribusjonHendelse: InfobrevDistribusjonHendelse,
+        distribuerJournalpostHendelse: DistribuerJournalpostHendelse,
         sideeffektContext: SideeffektContext,
     ) {
-        throw ModellFeil.UgyldigOperasjonException("Forventet ikke distribusjon av informasjonsbrev i $tilbakekrevingTilstand", tilbakekreving.sporingsinformasjon())
-    }
-
-    fun håndter(
-        tilbakekreving: Tilbakekreving,
-        varselbrevDistribueringHendelse: VarselbrevDistribueringHendelse,
-        sideeffektContext: SideeffektContext,
-    ) {
-        throw ModellFeil.UgyldigOperasjonException("Forventet ikke distribuering av varselbrev i $tilbakekrevingTilstand", tilbakekreving.sporingsinformasjon())
+        throw ModellFeil.UgyldigOperasjonException("Forventet ikke distribusjon av ${distribuerJournalpostHendelse.brevtype} i $tilbakekrevingTilstand", tilbakekreving.sporingsinformasjon())
     }
 
     fun håndter(
@@ -131,14 +121,6 @@ internal sealed interface Tilstand {
         sideeffektContext: SideeffektContext,
     ) {
         throw ModellFeil.UgyldigOperasjonException("Forventet ikke JournalføringHendelse i $tilbakekrevingTilstand", tilbakekreving.sporingsinformasjon())
-    }
-
-    fun håndter(
-        tilbakekreving: Tilbakekreving,
-        distribusjonHendelse: DistribusjonHendelse,
-        sideeffektContext: SideeffektContext,
-    ) {
-        throw ModellFeil.UgyldigOperasjonException("Forventet ikke DistribusjonHendelse i $tilbakekrevingTilstand", tilbakekreving.sporingsinformasjon())
     }
 
     fun håndter(

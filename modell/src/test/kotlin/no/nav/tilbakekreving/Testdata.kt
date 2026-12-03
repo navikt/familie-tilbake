@@ -12,12 +12,13 @@ import no.nav.tilbakekreving.behandling.saksbehandling.vilkårsvurdering.Vilkår
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
 import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.brev.BrevHistorikk
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.hendelse.AvsluttetStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.BrukerinfoHendelse
-import no.nav.tilbakekreving.hendelse.DistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
@@ -280,12 +281,11 @@ fun journalføring(brevId: UUID, fagsakId: String): JournalføringHendelse =
         fagsakId = fagsakId,
     )
 
-fun distribusjon(brevId: UUID, fagsakId: String): DistribusjonHendelse = DistribusjonHendelse(
-    behandlingId = UUID.randomUUID(),
+fun distribusjon(brevId: UUID, brevtype: Brevtype = Brevtype.VEDTAKSBREV): DistribuerJournalpostHendelse = DistribuerJournalpostHendelse(
     brevId = brevId,
-    fagsakId = fagsakId,
     journalpostId = "123",
     dokumentInfoId = "321",
+    brevtype = brevtype,
 )
 
 fun sperrStatusmelding(): SperretStatusmeldingHendelse =

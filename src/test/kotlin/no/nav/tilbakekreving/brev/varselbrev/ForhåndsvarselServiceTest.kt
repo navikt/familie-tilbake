@@ -92,16 +92,15 @@ class ForhåndsvarselServiceTest : TilbakekrevingE2EBase() {
             fritekst = "Tekst fra saksbehandler",
         )
 
-        tilbakekreving.brevHistorikk.sisteVarselbrev() shouldBe null
         somSaksbehandler(SAKSBEHANDLER_IDENT) {
             dokumentController.bestillBrev(bestillBrevDto)
         }
 
-        val tilbakekrevingEtterVarselbrev = tilbakekreving(FagsystemDTO.TS, tilbakekreving.eksternFagsak.eksternId())
-        tilbakekrevingEtterVarselbrev!!.brevHistorikk.sisteVarselbrev() shouldNotBeNull {
-            journalpostId shouldBe "-1"
-            dokumentInfoId shouldBe "-2"
+        val forhåndsvarsel = somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForhandsvarsel(tilbakekreving.nåværendeBehandlingId()).body.shouldNotBeNull().sendtVarselbrev.shouldNotBeNull()
         }
+        forhåndsvarsel.journalpostId shouldBe "-1"
+        forhåndsvarsel.dokumentId shouldBe "-2"
     }
 
     private fun opprettTilbakekrevingOgHentFagsystemId(): Tilbakekreving {

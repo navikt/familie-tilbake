@@ -1,7 +1,7 @@
 package no.nav.tilbakekreving.repository
 
 import no.nav.tilbakekreving.entities.BrevEntity
-import no.nav.tilbakekreving.entities.Brevtype
+import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.InformasjonsbrevEntity
 import no.nav.tilbakekreving.entities.VarselbrevEntity
 import no.nav.tilbakekreving.entities.VedtaksbrevEntity
@@ -63,16 +63,16 @@ class NyBrevRepository(
         for (brev in brevListe) {
             BrevEntityMapper.upsertQuery(jdbcTemplate, brev)
             when (brev.brevtype) {
-                Brevtype.VARSELBREV -> {
+                BrevtypeEntity.VARSELBREV -> {
                     BrevEntityMapper.VarselbrevEntityMapper.upsertQuery(jdbcTemplate, brev.varselbrevEntity!!)
                 }
-                Brevtype.VEDTAKSBREV -> {
+                BrevtypeEntity.VEDTAKSBREV -> {
                     BrevEntityMapper.VedtaksbrevEntityMapper.upsertQuery(jdbcTemplate, brev.vedtaksbrevEntity!!)
                 }
-                Brevtype.INFORMASJONSBREV -> {
+                BrevtypeEntity.INFORMASJONSBREV -> {
                     BrevEntityMapper.InformasjonsbrevEntityMapper.upsertQuery(jdbcTemplate, brev.informasjonsbrevEntity!!)
                 }
-                Brevtype.VARSEL_BREV -> {
+                BrevtypeEntity.VARSEL_BREV -> {
                     throw IllegalArgumentException("Deprecated enum")
                 }
             }

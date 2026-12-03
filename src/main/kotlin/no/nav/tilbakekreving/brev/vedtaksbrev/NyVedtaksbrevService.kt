@@ -6,14 +6,11 @@ import no.nav.familie.tilbake.kontrakter.dokarkiv.AvsenderMottaker
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.ArkiverDokumentRequest
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Dokument
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Filtype
-import no.nav.familie.tilbake.kontrakter.dokdist.Distribusjonstidspunkt
-import no.nav.familie.tilbake.kontrakter.dokdist.Distribusjonstype
 import no.nav.familie.tilbake.kontrakter.journalpost.AvsenderMottakerIdType
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.TracedLogger
 import no.nav.familie.tilbake.log.callId
 import no.nav.tilbakekreving.Klokke
-import no.nav.tilbakekreving.behov.VedtaksbrevDistribusjonBehov
 import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.breeeev.BegrunnetPeriode
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
@@ -25,7 +22,6 @@ import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
 import no.nav.tilbakekreving.brev.vedtaksbrev.BrevFormatterer.tilDto
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.DokarkivClient
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.domain.OpprettJournalpostResponse
-import no.nav.tilbakekreving.integrasjoner.dokdistfordeling.DokdistClient
 import no.nav.tilbakekreving.integrasjoner.pdfGen.PdfGenClient
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
 import no.nav.tilbakekreving.kontrakter.frontend.models.AvsnittDto
@@ -58,7 +54,6 @@ class NyVedtaksbrevService(
     private val vedtaksbrevDataRepository: VedtaksbrevDataRepository,
     private val eksterneDataForBrevService: EksterneDataForBrevService,
     private val dokarkivClient: DokarkivClient,
-    private val dokdistClient: DokdistClient,
     private val pdfGenClient: PdfGenClient,
 ) {
     private val log = TracedLogger.getLogger<NyVedtaksbrevService>()
@@ -275,18 +270,6 @@ class NyVedtaksbrevService(
             dokuemntkategori = DokumentKlasse.VB,
             behandlingId = behov.behandlingId,
         )
-    }
-
-    fun distribuereVedtaksbrev(behov: VedtaksbrevDistribusjonBehov, logContext: SecureLog.Context): String {
-        return dokdistClient.brevTilUtsending(
-            behandlingId = behov.behandlingId,
-            journalpostId = behov.journalpostId,
-            fagsystem = behov.fagsystem,
-            distribusjonstype = Distribusjonstype.VEDTAK,
-            distribusjonstidspunkt = Distribusjonstidspunkt.KJERNETID,
-            adresse = null,
-            logContext = logContext,
-        ).bestillingsId
     }
 
     private fun lagEksternReferanseId(

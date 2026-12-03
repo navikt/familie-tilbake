@@ -136,10 +136,7 @@ class JournalførVedtakTest {
             systemContext(),
         )
         tilbakekreving.håndter(
-            distribusjon(
-                brevId = brevId,
-                fagsakId = tilbakekreving.eksternFagsak.eksternId(),
-            ),
+            distribusjon(brevId = brevId),
             systemContext(),
         )
 

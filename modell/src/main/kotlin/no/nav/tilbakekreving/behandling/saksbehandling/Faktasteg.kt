@@ -150,7 +150,7 @@ class Faktasteg(
         tilbakekrevingOpprettet: LocalDateTime,
     ): FaktaFeilutbetalingDto {
         return FaktaFeilutbetalingDto(
-            varsletBeløp = brevHistorikk.sisteVarselbrev()?.hentVarsletBeløp(),
+            varsletBeløp = brevHistorikk.sisteAv<Varselbrev>()?.hentVarsletBeløp(),
             totalFeilutbetaltPeriode = vurdering.perioder.fullstendigPeriode(),
             totaltFeilutbetaltBeløp = kravgrunnlag.feilutbetaltBeløpForAllePerioder(),
             feilutbetaltePerioder = vurdering.perioder.map {

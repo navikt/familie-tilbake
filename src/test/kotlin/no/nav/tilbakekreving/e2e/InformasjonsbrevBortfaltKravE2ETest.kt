@@ -49,7 +49,7 @@ class InformasjonsbrevBortfaltKravE2ETest : TilbakekrevingE2EBase() {
         val tilbakekreving = tilbakekrevingService.hentTilbakekreving(TilbakekrevingFilter.behandling(behandlingId), validerScope = false).shouldNotBeNull()
         tilbakekreving.tilEntity().nåværendeTilstand shouldBe TilbakekrevingTilstand.AVSLUTTET_UTEN_VEDTAK
         tilbakekreving.brevHistorikk.nåværende().entry.shouldBeInstanceOf<Informasjonsbrev> {
-            it.type shouldBe Informasjonsbrevtype.BORTFALT_KRAV
+            it.undertype shouldBe Informasjonsbrevtype.BORTFALT_KRAV
             it.journalpostId shouldBe "-1"
             it.dokumentInfoId shouldBe "-2"
         }

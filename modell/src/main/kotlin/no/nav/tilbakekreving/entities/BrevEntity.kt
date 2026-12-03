@@ -8,7 +8,7 @@ import java.util.UUID
 data class BrevEntity(
     override val id: UUID,
     val tilbakekrevingRef: String,
-    val brevtype: Brevtype,
+    val brevtype: BrevtypeEntity,
     val varselbrevEntity: VarselbrevEntity?,
     val vedtaksbrevEntity: VedtaksbrevEntity?,
     val informasjonsbrevEntity: InformasjonsbrevEntity?,
@@ -16,24 +16,24 @@ data class BrevEntity(
 ) : HistorikkInnslagEntity<UUID> {
     fun fraEntity(kravgrunnlagHistorikk: KravgrunnlagHistorikk): Brev {
         return when (brevtype) {
-            Brevtype.VARSELBREV, Brevtype.VARSEL_BREV -> {
+            BrevtypeEntity.VARSELBREV, BrevtypeEntity.VARSEL_BREV -> {
                 varselbrevEntity!!.fraEntity(
                     id,
                     kravgrunnlagHistorikk,
                     opprettet,
                 )
             }
-            Brevtype.VEDTAKSBREV -> {
+            BrevtypeEntity.VEDTAKSBREV -> {
                 vedtaksbrevEntity!!.fraEntity(id, opprettet)
             }
-            Brevtype.INFORMASJONSBREV -> {
+            BrevtypeEntity.INFORMASJONSBREV -> {
                 informasjonsbrevEntity!!.fraEntity(id, opprettet)
             }
         }
     }
 }
 
-enum class Brevtype {
+enum class BrevtypeEntity {
     @Deprecated("midreltidig, fjernes etter prodsatt og migrering")
     VARSEL_BREV,
     VARSELBREV,

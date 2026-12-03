@@ -3,7 +3,7 @@ package no.nav.tilbakekreving.entity
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.entities.BrevEntity
-import no.nav.tilbakekreving.entities.Brevtype
+import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.HistorikkReferanseEntity
 import no.nav.tilbakekreving.entities.InformasjonsbrevEntity
 import no.nav.tilbakekreving.entities.VarselbrevEntity
@@ -25,7 +25,7 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
     val brevType = field(
         "brevtype",
         BrevEntity::brevtype,
-        FieldConverter.EnumConverter.of<Brevtype>().required(),
+        FieldConverter.EnumConverter.of<BrevtypeEntity>().required(),
     )
 
     val opprettet = field(

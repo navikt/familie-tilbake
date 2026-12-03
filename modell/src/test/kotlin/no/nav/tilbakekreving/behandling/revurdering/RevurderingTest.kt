@@ -24,11 +24,13 @@ import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
 import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
 import no.nav.tilbakekreving.beslutterContext
 import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.foreldelseVurdering
-import no.nav.tilbakekreving.hendelse.DistribusjonHendelse
+import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
 import no.nav.tilbakekreving.hendelse.JournalføringHendelse
 import no.nav.tilbakekreving.hendelse.Kravstatuskode
@@ -202,7 +204,7 @@ class RevurderingTest {
             saksbehandlerContext,
         )
 
-        val brevId = tilbakekreving.brevHistorikk.sisteVedtaksbrev()!!.id
+        val brevId = tilbakekreving.brevHistorikk.sisteAv<Vedtaksbrev>()!!.id
         tilbakekreving.håndter(
             JournalføringHendelse(
                 brevId = brevId,
@@ -215,12 +217,11 @@ class RevurderingTest {
         )
 
         tilbakekreving.håndter(
-            DistribusjonHendelse(
+            DistribuerJournalpostHendelse(
                 brevId = brevId,
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
                 journalpostId = "",
-                fagsakId = "",
                 dokumentInfoId = "",
+                brevtype = Brevtype.VEDTAKSBREV,
             ),
             saksbehandlerContext,
         )

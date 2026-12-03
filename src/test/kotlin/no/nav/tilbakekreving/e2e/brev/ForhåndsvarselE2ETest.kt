@@ -42,7 +42,6 @@ class ForhåndsvarselE2ETest : TilbakekrevingE2EBase() {
     @Test
     fun `forhåndsvarsel sendes og lagres riktig i DB`() {
         val behandlingId = hentBehandlingId()
-        val tilbakekrevingFørForhåndsvarsel = tilbakekreving(behandlingId)
         somSaksbehandler(SAKSBEHANDLER_IDENT) {
             documentController.bestillBrev(
                 BestillBrevDto(
@@ -52,12 +51,10 @@ class ForhåndsvarselE2ETest : TilbakekrevingE2EBase() {
                 ),
             )
         }
-        val tilbakekrevingEtterForhåndsvarsel = tilbakekreving(behandlingId)
-
-        tilbakekrevingFørForhåndsvarsel.brevHistorikk.sisteVarselbrev().shouldBeNull()
-        tilbakekrevingEtterForhåndsvarsel.brevHistorikk.sisteVarselbrev().shouldNotBeNull {
-            tilForhåndsvarselDto().tekstFraSaksbehandler shouldBe "Tekst fra saksbehandler"
+        val forhåndsvarsel = somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForhandsvarsel(behandlingId).body.shouldNotBeNull().sendtVarselbrev.shouldNotBeNull()
         }
+        forhåndsvarsel.brevSendt shouldBe LocalDate.now()
     }
 
     @Test
@@ -77,7 +74,9 @@ class ForhåndsvarselE2ETest : TilbakekrevingE2EBase() {
 
         respons.status shouldBe Ressurs.Status.SUKSESS
         respons.data.shouldNotBeNull().isNotEmpty() shouldBe true
-        tilbakekreving(behandlingId).brevHistorikk.sisteVarselbrev().shouldBeNull()
+        somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForhandsvarsel(behandlingId).body.shouldNotBeNull().sendtVarselbrev.shouldBeNull()
+        }
     }
 
     private fun hentBehandlingId(): UUID {
@@ -94,16 +93,15 @@ class ForhåndsvarselE2ETest : TilbakekrevingE2EBase() {
     @Test
     fun `sende forhåndsvarsel skal oppdatere varselbrevet i brevhistorikk med tid og journlaførtId`() {
         val tilbakekreving = opprettTilbakekrevingOgHentFagsystemId()
-        tilbakekreving.brevHistorikk.sisteVarselbrev() shouldBe null
 
         somSaksbehandler(SAKSBEHANDLER_IDENT) {
             behandlingApiController.behandlingSendVarselbrev(tilbakekreving.nåværendeBehandlingId(), SendForhaandsvarselDto("Tekst fra saksbehandler"))
         }
-        val tilbakekrevingEtterVarselbrev = tilbakekreving(FagsystemDTO.TS, tilbakekreving.eksternFagsak.eksternId())
-        tilbakekrevingEtterVarselbrev!!.brevHistorikk.sisteVarselbrev() shouldNotBeNull {
-            journalpostId shouldBe "-1"
-            tilForhåndsvarselDto().tekstFraSaksbehandler shouldBe "Tekst fra saksbehandler"
+        val forhåndsvarsel = somSaksbehandler(SAKSBEHANDLER_IDENT) {
+            behandlingApiController.behandlingForhandsvarsel(tilbakekreving.nåværendeBehandlingId()).body.shouldNotBeNull().sendtVarselbrev.shouldNotBeNull()
         }
+        forhåndsvarsel.journalpostId shouldBe "-1"
+        forhåndsvarsel.brevSendt shouldBe LocalDate.now()
     }
 
     @Test
