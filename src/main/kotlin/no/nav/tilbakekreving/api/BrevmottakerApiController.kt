@@ -11,7 +11,7 @@ import no.nav.tilbakekreving.brev.mottaker.Poststed
 import no.nav.tilbakekreving.kontrakter.frontend.apis.BrevmottakerApi
 import no.nav.tilbakekreving.kontrakter.frontend.models.FregAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FullmektigDto
-import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAddresseDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ManuellAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ManuellMottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.NorskAdresseDto
@@ -36,9 +36,9 @@ class BrevmottakerApiController(
 
     override fun brevmottakerEndreHovedmottaker(
         tilbakekrevingId: String,
-        hovedmottakerAddresseDto: HovedmottakerAddresseDto,
-    ): ResponseEntity<HovedmottakerAddresseDto> {
-        val hovedmottaker = hovedmottakerAddresseDto.tilDomene()
+        hovedmottakerAdresseDto: HovedmottakerAdresseDto,
+    ): ResponseEntity<HovedmottakerAdresseDto> {
+        val hovedmottaker = hovedmottakerAdresseDto.tilDomene()
         return tilbakekrevingService.endreTilbakekreving(
             filter = TilbakekrevingFilter.tilbakekreving(tilbakekrevingId),
             valideringContext = ValideringContext.EndreBrevmottaker,
@@ -102,7 +102,7 @@ class BrevmottakerApiController(
         is UtenlandskAdresseDto -> Addresse.Utenlandsk(id = id, land = land, addresselinje = adresse)
     }
 
-    private fun HovedmottakerAddresseDto.tilDomene(): Hovedmottaker = when (this) {
+    private fun HovedmottakerAdresseDto.tilDomene(): Hovedmottaker = when (this) {
         is FregAdresseDto -> Hovedmottaker.FolkeregistrertAddresse
         is ManuellMottakerDto -> tilDomene(UUID.randomUUID()) as Hovedmottaker
     }

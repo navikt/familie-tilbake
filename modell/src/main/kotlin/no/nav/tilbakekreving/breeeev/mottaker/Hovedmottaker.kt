@@ -2,13 +2,13 @@ package no.nav.tilbakekreving.breeeev.mottaker
 
 import no.nav.tilbakekreving.entities.AddresseEntity
 import no.nav.tilbakekreving.kontrakter.frontend.models.FregAdresseDto
-import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAddresseDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAdresseDto
 
 sealed interface Hovedmottaker : Addresse {
-    fun tilFrontendDto(): HovedmottakerAddresseDto
+    fun tilFrontendDto(): HovedmottakerAdresseDto
 
     data object FolkeregistrertAddresse : Hovedmottaker {
-        override fun tilFrontendDto(): HovedmottakerAddresseDto {
+        override fun tilFrontendDto(): HovedmottakerAdresseDto {
             return FregAdresseDto
         }
 

@@ -7,7 +7,7 @@ import no.nav.tilbakekreving.entities.BrevmottakereEntity
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.kontrakter.frontend.models.BrevmottakereDto
-import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAddresseDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.TilleggsmottakerDto
 import java.time.LocalDateTime
 import java.util.UUID
@@ -22,7 +22,7 @@ class Brevmottakere(
         tilleggsmottaker = tilleggsmottaker?.tilEntity(tilbakekrevingRef),
     )
 
-    fun oppdaterBrevmottaker(sideeffektContext: SideeffektContext, hovedmottaker: Hovedmottaker): HovedmottakerAddresseDto {
+    fun oppdaterBrevmottaker(sideeffektContext: SideeffektContext, hovedmottaker: Hovedmottaker): HovedmottakerAdresseDto {
         this.hovedmottaker = hovedmottaker
         sideeffektContext.behandlingslogg.lagre(
             LoggInnslag.opprett(

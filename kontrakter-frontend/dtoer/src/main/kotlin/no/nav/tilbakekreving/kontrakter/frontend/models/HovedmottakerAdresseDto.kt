@@ -14,6 +14,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
     JsonSubTypes.Type(value = NorskAdresseDto::class, name = "norsk"),
     JsonSubTypes.Type(value = UtenlandskAdresseDto::class, name = "utenlandsk"),
 )
-sealed interface HovedmottakerAddresseDto
+sealed interface HovedmottakerAdresseDto
 
-data object FregAdresseDto : HovedmottakerAddresseDto
+data object FregAdresseDto : HovedmottakerAdresseDto
