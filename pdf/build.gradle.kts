@@ -1,4 +1,4 @@
-val openHtmlToPdfVersion = "1.2.0"
+val openHtmlToPdfVersion = "1.2.2"
 val veraPdfVersion = "1.30.4"
 
 dependencies {
