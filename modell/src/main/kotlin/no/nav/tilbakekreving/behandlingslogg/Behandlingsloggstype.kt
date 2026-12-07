@@ -110,6 +110,12 @@ enum class Behandlingsloggstype(
         type = Historikkinnslagstype.HENDELSE,
         steg = null,
     ),
+    SAK_AVSLUTTET_KRAVGRUNNLAG_BORTFALT(
+        tittel = "Saken er avsluttet",
+        tekst = "Kravgrunnlaget er bortfalt. Det foreligger ikke lenger en feilutbetaling som kan kreves tilbake, og saken er derfor avsluttet.",
+        type = Historikkinnslagstype.HENDELSE,
+        steg = null,
+    ),
 
     // Brev type
     @Deprecated("Deprecated ettersom FORHÅNDSVARSEL_SENDT er laget")

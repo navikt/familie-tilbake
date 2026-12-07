@@ -1,5 +1,6 @@
 package no.nav.tilbakekreving.e2e
 
+import io.kotest.inspectors.forNone
 import io.kotest.inspectors.forOne
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -56,6 +57,8 @@ class InformasjonsbrevBortfaltKravE2ETest : TilbakekrevingE2EBase() {
         val behandlingslogg = behandlingsloggRepository.hentBehandlingslogg(tilbakekreving.id)
         behandlingslogg.forOne { it.behandlingsloggstype shouldBe Behandlingsloggstype.INFORMASJONSBREV_JOURNALFØRT }
         behandlingslogg.forOne { it.behandlingsloggstype shouldBe Behandlingsloggstype.INFORMASJONSBREV_SENDT }
+        behandlingslogg.forOne { it.behandlingsloggstype shouldBe Behandlingsloggstype.SAK_AVSLUTTET_KRAVGRUNNLAG_BORTFALT }
+        behandlingslogg.forNone { it.behandlingsloggstype shouldBe Behandlingsloggstype.BEHANDLING_AVSLUTTET }
 
         val behandlingEndret = kafkaProducer.finnHendelse<BehandlingEndretEventDto>(fagsystemId).lastOrNull().shouldNotBeNull()
         behandlingEndret.tilbakekreving.behandlingsstatus shouldBe BehandlingsstatusEventDto.AVSLUTTET

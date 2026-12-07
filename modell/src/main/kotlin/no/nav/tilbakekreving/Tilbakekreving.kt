@@ -647,9 +647,9 @@ class Tilbakekreving internal constructor(
         )
     }
 
-    fun loggAvsluttning(sideeffektContext: SideeffektContext) {
+    fun loggAvsluttning(sideeffektContext: SideeffektContext, behandlingsloggstype: Behandlingsloggstype) {
         sideeffektContext.logg(
-            behandlingsloggstype = Behandlingsloggstype.BEHANDLING_AVSLUTTET,
+            behandlingsloggstype = behandlingsloggstype,
             behandlingId = behandlingHistorikk.nåværende().entry.id,
         )
     }
