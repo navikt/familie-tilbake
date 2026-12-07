@@ -97,7 +97,6 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.UttalelsesfristDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsperiodeDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingDto
-import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode.Companion.overordnet
 import no.nav.tilbakekreving.kontrakter.periode.til
@@ -785,7 +784,7 @@ class Behandling internal constructor(
             validerBehandlingstatus(foreldelsesteg, context.klokke)
             foreldelsesteg.vurderForeldelse(periode, vurdering)
             oppdaterBehandler(context)
-            val beløp = kravgrunnlag.entry.perioder().single { periode.overlapper(it.periode()) }.feilutbetaltYtelsesbeløp()
+            val beløp = kravgrunnlag.entry.totaltBeløpFor(periode, eksternFagsakRevurdering.entry)
             vurdering.tilForskjell(periode, beløp).oppdater(vilkårsvurderingsteg)
             context.logg(Behandlingsloggstype.FORELDELSE_VURDERT)
         }
@@ -1037,8 +1036,9 @@ class Behandling internal constructor(
 
     fun vilkårsvurderingDto(lesecontext: LesContext): VilkaarDto {
         val beregning = lagBeregning().beregn()
+        val vilkårsperioder = vilkårsvurderingsteg.perioder().map { it.periode() }
         return VilkaarDto(
-            vilkårsperioder = (vilkårsvurderingsteg.tilFrontendDto() + foreldetPerioder())
+            vilkårsperioder = (vilkårsvurderingsteg.tilFrontendDto() + foreldelsesteg.foreldetPerioder(vilkårsperioder))
                 .sortedBy { it.fom }
                 .map { vurdering -> tilVilkaarsperiodeDto(vurdering, beregning) },
             ferdigvurdert = vilkårsvurderingsteg.erFullstendig(lesecontext.klokke),
@@ -1051,25 +1051,6 @@ class Behandling internal constructor(
                 KanUnnlates4xRettsgebyr.KanUnnlates.Usikkert -> throw ModellFeil.UgyldigOperasjonException("Trenger spesifisering av år for rettsgebyr i fakta-steget", sporingsinformasjon())
             },
         )
-    }
-
-    private fun foreldetPerioder(): List<VilkaarsvurderingDto> {
-        val vilkårsperioder = vilkårsvurderingsteg.perioder().map { it.periode() }
-        return foreldelsesteg.foreldetPerioder()
-            .groupBy { foreldetPeriode ->
-                vilkårsperioder.count { it.tom < foreldetPeriode.fom }
-            }
-            .map { (_, perioder) ->
-                VilkaarsvurderingDto(
-                    id = UUID.randomUUID(),
-                    fom = perioder.minOf { it.fom },
-                    tom = perioder.maxOf { it.tom },
-                    delbarePerioder = emptyList(),
-                    valg = VilkaarsvurderingForeldetDto(),
-                    endringIKravgrunnlag = null,
-                    tilbakeført = null,
-                )
-            }
     }
 
     private fun tilVilkaarsperiodeDto(

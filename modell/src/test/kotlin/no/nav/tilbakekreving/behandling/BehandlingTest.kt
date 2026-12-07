@@ -401,6 +401,7 @@ class BehandlingTest {
         val foreldetPeriode3 = 1.mars(2021) til 31.mars(2021)
         val foreldetPeriode4 = 1.april(2021) til 30.april(2021)
         val ikkeForeldetPeriode = 1.februar(2025) til 28.februar(2025)
+        val foreldetPeriode5 = 1.april(2025) til 30.april(2025)
 
         val behandling = behandling(
             kravgrunnlag = kravgrunnlag(
@@ -410,6 +411,7 @@ class BehandlingTest {
                     kravgrunnlagPeriode(periode = foreldetPeriode3),
                     kravgrunnlagPeriode(periode = foreldetPeriode4),
                     kravgrunnlagPeriode(periode = ikkeForeldetPeriode),
+                    kravgrunnlagPeriode(periode = foreldetPeriode5),
                 ),
             ),
         )
@@ -425,8 +427,8 @@ class BehandlingTest {
 
         vilkårDtoFørVurdertForeldelse.vilkårsperioder.shouldHaveSize(1)
         vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.fom shouldBe 1.januar(2021)
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.tom shouldBe 28.februar(2025)
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.delbarePerioder.shouldHaveSize(5)
+        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.tom shouldBe 30.april(2025)
+        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.delbarePerioder.shouldHaveSize(6)
 
         behandling.medSaksbehandling(saksbehandlerContext) {
             vurderFakta(faktastegVurdering())
@@ -439,6 +441,7 @@ class BehandlingTest {
             vurderForeldelse(foreldetPeriode3, Foreldelsesteg.Vurdering.Tilleggsfrist(LocalDate.now().plusMonths(2), LocalDate.now()))
             vurderForeldelse(foreldetPeriode4, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
             vurderForeldelse(ikkeForeldetPeriode, Foreldelsesteg.Vurdering.IkkeForeldet("Ikke foreldet"))
+            vurderForeldelse(foreldetPeriode5, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
         }
 
         val vilkårDtoEtterVurdertForeldelse = behandling.vilkårsvurderingDto(
@@ -449,7 +452,7 @@ class BehandlingTest {
             ),
         )
 
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder.shouldHaveSize(4)
+        vilkårDtoEtterVurdertForeldelse.vilkårsperioder.shouldHaveSize(5)
         vilkårDtoEtterVurdertForeldelse.vilkårsperioder[0].shouldNotBeNull {
             vilkårsvurdering.fom shouldBe 1.januar(2021)
             vilkårsvurdering.tom shouldBe 28.februar(2021)
@@ -473,6 +476,12 @@ class BehandlingTest {
             vilkårsvurdering.tom shouldBe 28.februar(2025)
             vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
             vilkårsvurdering.delbarePerioder.shouldHaveSize(1)
+        }
+        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[4].shouldNotBeNull {
+            vilkårsvurdering.fom shouldBe 1.april(2025)
+            vilkårsvurdering.tom shouldBe 30.april(2025)
+            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
+            vilkårsvurdering.delbarePerioder.shouldHaveSize(0)
         }
     }
 

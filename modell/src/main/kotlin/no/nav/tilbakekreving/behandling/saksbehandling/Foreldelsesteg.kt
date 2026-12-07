@@ -20,6 +20,8 @@ import no.nav.tilbakekreving.entities.ForeldelsesvurderingType
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kontrakter.foreldelse.Foreldelsesvurderingstype
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning.OverordnetSammendrag
@@ -170,6 +172,24 @@ class Foreldelsesteg(
             vurdertePerioder = vurdertePerioder.map { it.tilEntity(id) },
             tilbakeført = tilbakeført,
         )
+    }
+
+    internal fun foreldetPerioder(vilkårsvurdersperioder: List<Datoperiode>): List<VilkaarsvurderingDto> {
+        return foreldetPerioder()
+            .groupBy { foreldetPeriode ->
+                vilkårsvurdersperioder.firstOrNull { foreldetPeriode.tom < it.fom }
+            }
+            .map { (_, perioder) ->
+                VilkaarsvurderingDto(
+                    id = UUID.randomUUID(),
+                    fom = perioder.minOf { it.fom },
+                    tom = perioder.maxOf { it.tom },
+                    delbarePerioder = emptyList(),
+                    valg = VilkaarsvurderingForeldetDto(),
+                    endringIKravgrunnlag = null,
+                    tilbakeført = null,
+                )
+            }
     }
 
     class Foreldelseperiode internal constructor(
