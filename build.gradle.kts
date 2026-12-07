@@ -3,7 +3,7 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 val springDocVersion = "3.2.1"
 val testcontainersVersion = "1.21.4"
-val tokenValidationVersion = "7.1.0"
+val tokenValidationVersion = "7.1.1"
 val flywayVersion = "11.3.4"
 val ktorVersion = "3.6.2"
 ext["ktorVersion"] = ktorVersion
@@ -13,9 +13,9 @@ description = "familie-tilbake"
 java.sourceCompatibility = JavaVersion.VERSION_25
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("org.springframework.boot") version "4.2.0"
-    id("org.jetbrains.kotlin.plugin.spring") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.spring") version "2.5.0"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("postnummer")
 }
@@ -135,7 +135,7 @@ dependencies {
     api("io.micrometer:micrometer-registry-prometheus")
     api("net.logstash.logback:logstash-logback-encoder:9.0")
 
-    api("io.getunleash:unleash-client-java:12.3.2")
+    api("io.getunleash:unleash-client-java:12.3.3")
     api("org.messaginghub:pooled-jms:3.2.6")
     api("org.flywaydb:flyway-core")
     api("org.flywaydb:flyway-gcp-bigquery")
@@ -147,7 +147,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    testImplementation("io.mockk:mockk-jvm:1.14.12")
+    testImplementation("io.mockk:mockk-jvm:1.14.13")
     testImplementation("io.ktor:ktor-client-mock:$ktorVersion")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test") {
