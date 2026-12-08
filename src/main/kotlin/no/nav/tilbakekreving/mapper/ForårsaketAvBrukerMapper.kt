@@ -42,6 +42,7 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.SkalUnnlatesDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.UaktsomtDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.UnnlatelseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingForeldetDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VilkaarsvurderingIkkeVurdertDto
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.RelevantMomentTypeGodTro
 import no.nav.tilbakekreving.kontrakter.vilkårsvurdering.SærligGrunnType
@@ -177,6 +178,9 @@ object ForårsaketAvBrukerMapper {
 
             is VilkaarsvurderingIkkeVurdertDto ->
                 throw Feil("Feil vilkaarsvurderingDto: $vilkaarsvurderingDto!", logContext = logContext)
+
+            is VilkaarsvurderingForeldetDto ->
+                throw Feil("Foreldede perioder kan ikke vilkårsvurderes!", logContext = logContext)
         }
     }
 

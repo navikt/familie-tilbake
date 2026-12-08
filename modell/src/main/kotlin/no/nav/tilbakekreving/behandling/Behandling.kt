@@ -761,7 +761,7 @@ class Behandling internal constructor(
             vurdering: ForårsaketAvBruker,
         ) {
             validerBehandlingstatus(vilkårsvurderingsteg, context.klokke)
-            vilkårsvurderingsteg.vurder(periode, vurdering)
+            vilkårsvurderingsteg.vurder(periode, vurdering, sporingsinformasjon())
             oppdaterBehandler(context)
 
             context.logg(Behandlingsloggstype.VILKÅRSVURDERING_VURDERT)
@@ -784,7 +784,8 @@ class Behandling internal constructor(
             validerBehandlingstatus(foreldelsesteg, context.klokke)
             foreldelsesteg.vurderForeldelse(periode, vurdering)
             oppdaterBehandler(context)
-
+            val beløp = kravgrunnlag.entry.totaltBeløpFor(periode, eksternFagsakRevurdering.entry)
+            vurdering.tilForskjell(periode, beløp).oppdater(vilkårsvurderingsteg)
             context.logg(Behandlingsloggstype.FORELDELSE_VURDERT)
         }
 
@@ -1035,10 +1036,11 @@ class Behandling internal constructor(
 
     fun vilkårsvurderingDto(lesecontext: LesContext): VilkaarDto {
         val beregning = lagBeregning().beregn()
+        val vilkårsperioder = vilkårsvurderingsteg.perioder().map { it.periode() }
         return VilkaarDto(
-            vilkårsperioder = vilkårsvurderingsteg.tilFrontendDto().map { vurdering ->
-                tilVilkaarsperiodeDto(vurdering, beregning)
-            },
+            vilkårsperioder = (vilkårsvurderingsteg.tilFrontendDto() + foreldelsesteg.foreldetPerioder(vilkårsperioder))
+                .sortedBy { it.fom }
+                .map { vurdering -> tilVilkaarsperiodeDto(vurdering, beregning) },
             ferdigvurdert = vilkårsvurderingsteg.erFullstendig(lesecontext.klokke),
             tilbakeført = vilkårsvurderingsteg.trengerNyVurdering()?.frontendDto,
             momenterSærligeGrunner = SærligGrunnType.entries.map { MomentDto(moment = it.name, beskrivelse = it.navn) },
