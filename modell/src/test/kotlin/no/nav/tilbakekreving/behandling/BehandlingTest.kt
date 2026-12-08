@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.tilbakekreving.LesContext
 import no.nav.tilbakekreving.ModellTestdata.forårsaketAvNav
@@ -36,7 +37,6 @@ import no.nav.tilbakekreving.kravgrunnlagPeriode
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import no.nav.tilbakekreving.saksbehandlerContext
 import no.nav.tilbakekreving.standardBrevmottakere
-import no.nav.tilbakekreving.test.april
 import no.nav.tilbakekreving.test.februar
 import no.nav.tilbakekreving.test.forsettelig
 import no.nav.tilbakekreving.test.januar
@@ -397,38 +397,137 @@ class BehandlingTest {
     @Test
     fun `foreldet periode er fjernet fra vilkårsvurderissteg`() {
         val foreldetPeriode1 = 1.januar(2021) til 31.januar(2021)
-        val foreldetPeriode2 = 1.februar(2021) til 28.februar(2021)
-        val foreldetPeriode3 = 1.mars(2021) til 31.mars(2021)
-        val foreldetPeriode4 = 1.april(2021) til 30.april(2021)
         val ikkeForeldetPeriode = 1.februar(2025) til 28.februar(2025)
-        val foreldetPeriode5 = 1.april(2025) til 30.april(2025)
+
+        val behandling = behandling(
+            kravgrunnlag = kravgrunnlag(
+                perioder = mutableListOf(
+                    kravgrunnlagPeriode(periode = foreldetPeriode1),
+                    kravgrunnlagPeriode(periode = ikkeForeldetPeriode),
+                ),
+            ),
+        )
+
+        behandling.medSaksbehandling(saksbehandlerContext()) {
+            vurderFakta(faktastegVurdering())
+            lagreForhåndsvarselUnntak(
+                BegrunnelseForUnntak.ÅPENBART_UNØDVENDIG,
+                "Forhåndsvarsel er ikke nødvendig i testen",
+            )
+            vurderForeldelse(foreldetPeriode1, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
+            vurderForeldelse(ikkeForeldetPeriode, Foreldelsesteg.Vurdering.IkkeForeldet("Ikke foreldet"))
+        }
+
+        shouldThrow<ModellFeil.UgyldigOperasjonException> {
+            behandling.medSaksbehandling(saksbehandlerContext()) {
+                vurderVilkår(
+                    periode = foreldetPeriode1,
+                    vurdering = forårsaketAvNav().godTro(),
+                )
+            }
+        }.melding shouldContain "Fant ingen Vilkårsvurderingsperiode for periode "
+    }
+
+    @Test
+    fun `foreldet periode er med i VilkaarDto for frontend bruk`() {
+        val foreldetPeriode1 = 1.januar(2021) til 31.januar(2021)
+        val ikkeForeldetPeriode = 1.februar(2025) til 28.februar(2025)
+        val saksbehandlerContext = saksbehandlerContext()
+
+        val behandling = behandling(
+            kravgrunnlag = kravgrunnlag(
+                perioder = mutableListOf(
+                    kravgrunnlagPeriode(periode = foreldetPeriode1),
+                    kravgrunnlagPeriode(periode = ikkeForeldetPeriode),
+                ),
+            ),
+        )
+
+        behandling.medSaksbehandling(saksbehandlerContext) {
+            vurderFakta(faktastegVurdering())
+            lagreForhåndsvarselUnntak(
+                BegrunnelseForUnntak.ÅPENBART_UNØDVENDIG,
+                "Forhåndsvarsel er ikke nødvendig i testen",
+            )
+            vurderForeldelse(foreldetPeriode1, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
+            vurderForeldelse(ikkeForeldetPeriode, Foreldelsesteg.Vurdering.IkkeForeldet("Ikke foreldet"))
+        }
+
+        behandling.vilkårsvurderingDto(
+            LesContext(
+                behandler = saksbehandlerContext.behandler,
+                features = saksbehandlerContext.features,
+                klokke = saksbehandlerContext.klokke,
+            ),
+        ).shouldNotBeNull {
+            vilkårsperioder.size shouldBe 2
+            vilkårsperioder.first().vilkårsvurdering.fom shouldBe 1.januar(2021)
+            vilkårsperioder.first().vilkårsvurdering.tom shouldBe 31.januar(2021)
+            vilkårsperioder.first().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
+            vilkårsperioder.last().vilkårsvurdering.fom shouldBe 1.februar(2025)
+            vilkårsperioder.last().vilkårsvurdering.tom shouldBe 28.februar(2025)
+            vilkårsperioder.last().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
+        }
+    }
+
+    @Test
+    fun `blanding av foreldede og ikke foreldede perioder`() {
+        val foreldetPeriode1 = 1.januar(2025) til 31.januar(2025)
+        val ikkeForeldetPeriode = 1.februar(2025) til 28.februar(2025)
+        val foreldetPeriode2 = 1.mars(2025) til 31.mars(2025)
+        val saksbehandlerContext = saksbehandlerContext()
+
+        val behandling = behandling(
+            kravgrunnlag = kravgrunnlag(
+                perioder = mutableListOf(
+                    kravgrunnlagPeriode(periode = foreldetPeriode1),
+                    kravgrunnlagPeriode(periode = ikkeForeldetPeriode),
+                    kravgrunnlagPeriode(periode = foreldetPeriode2),
+                ),
+            ),
+        )
+
+        behandling.medSaksbehandling(saksbehandlerContext) {
+            vurderFakta(faktastegVurdering())
+            lagreForhåndsvarselUnntak(
+                BegrunnelseForUnntak.ÅPENBART_UNØDVENDIG,
+                "Forhåndsvarsel er ikke nødvendig i testen",
+            )
+            vurderForeldelse(foreldetPeriode1, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
+            vurderForeldelse(ikkeForeldetPeriode, Foreldelsesteg.Vurdering.IkkeForeldet("Ikke foreldet"))
+            vurderForeldelse(foreldetPeriode2, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
+        }
+
+        behandling.vilkårsvurderingDto(
+            LesContext(
+                behandler = saksbehandlerContext.behandler,
+                features = saksbehandlerContext.features,
+                klokke = saksbehandlerContext.klokke,
+            ),
+        ).shouldNotBeNull {
+            vilkårsperioder.size shouldBe 3
+            vilkårsperioder.first().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
+            vilkårsperioder[1].vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
+            vilkårsperioder.last().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
+        }
+    }
+
+    @Test
+    fun `påfølgende forldede perioder blir slått sammen`() {
+        val foreldetPeriode1 = 1.januar(2025) til 31.januar(2025)
+        val foreldetPeriode2 = 1.februar(2025) til 28.februar(2025)
+        val ikkeForeldetPeriode = 1.mars(2025) til 31.mars(2025)
+        val saksbehandlerContext = saksbehandlerContext()
 
         val behandling = behandling(
             kravgrunnlag = kravgrunnlag(
                 perioder = mutableListOf(
                     kravgrunnlagPeriode(periode = foreldetPeriode1),
                     kravgrunnlagPeriode(periode = foreldetPeriode2),
-                    kravgrunnlagPeriode(periode = foreldetPeriode3),
-                    kravgrunnlagPeriode(periode = foreldetPeriode4),
                     kravgrunnlagPeriode(periode = ikkeForeldetPeriode),
-                    kravgrunnlagPeriode(periode = foreldetPeriode5),
                 ),
             ),
         )
-        val saksbehandlerContext = saksbehandlerContext()
-
-        val vilkårDtoFørVurdertForeldelse = behandling.vilkårsvurderingDto(
-            LesContext(
-                behandler = saksbehandlerContext.behandler,
-                features = saksbehandlerContext.features,
-                klokke = saksbehandlerContext.klokke,
-            ),
-        )
-
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.shouldHaveSize(1)
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.fom shouldBe 1.januar(2021)
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.tom shouldBe 30.april(2025)
-        vilkårDtoFørVurdertForeldelse.vilkårsperioder.first().vilkårsvurdering.delbarePerioder.shouldHaveSize(6)
 
         behandling.medSaksbehandling(saksbehandlerContext) {
             vurderFakta(faktastegVurdering())
@@ -438,50 +537,23 @@ class BehandlingTest {
             )
             vurderForeldelse(foreldetPeriode1, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
             vurderForeldelse(foreldetPeriode2, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
-            vurderForeldelse(foreldetPeriode3, Foreldelsesteg.Vurdering.Tilleggsfrist(LocalDate.now().plusMonths(2), LocalDate.now()))
-            vurderForeldelse(foreldetPeriode4, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
             vurderForeldelse(ikkeForeldetPeriode, Foreldelsesteg.Vurdering.IkkeForeldet("Ikke foreldet"))
-            vurderForeldelse(foreldetPeriode5, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
         }
 
-        val vilkårDtoEtterVurdertForeldelse = behandling.vilkårsvurderingDto(
+        behandling.vilkårsvurderingDto(
             LesContext(
                 behandler = saksbehandlerContext.behandler,
                 features = saksbehandlerContext.features,
                 klokke = saksbehandlerContext.klokke,
             ),
-        )
-
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder.shouldHaveSize(5)
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[0].shouldNotBeNull {
-            vilkårsvurdering.fom shouldBe 1.januar(2021)
-            vilkårsvurdering.tom shouldBe 28.februar(2021)
-            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
-            vilkårsvurdering.delbarePerioder.shouldHaveSize(0)
-        }
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[1].shouldNotBeNull {
-            vilkårsvurdering.fom shouldBe 1.mars(2021)
-            vilkårsvurdering.tom shouldBe 31.mars(2021)
-            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
-            vilkårsvurdering.delbarePerioder.shouldHaveSize(1)
-        }
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[2].shouldNotBeNull {
-            vilkårsvurdering.fom shouldBe 1.april(2021)
-            vilkårsvurdering.tom shouldBe 30.april(2021)
-            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
-            vilkårsvurdering.delbarePerioder.shouldHaveSize(0)
-        }
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[3].shouldNotBeNull {
-            vilkårsvurdering.fom shouldBe 1.februar(2025)
-            vilkårsvurdering.tom shouldBe 28.februar(2025)
-            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
-            vilkårsvurdering.delbarePerioder.shouldHaveSize(1)
-        }
-        vilkårDtoEtterVurdertForeldelse.vilkårsperioder[4].shouldNotBeNull {
-            vilkårsvurdering.fom shouldBe 1.april(2025)
-            vilkårsvurdering.tom shouldBe 30.april(2025)
-            vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
-            vilkårsvurdering.delbarePerioder.shouldHaveSize(0)
+        ).shouldNotBeNull {
+            vilkårsperioder.size shouldBe 2
+            vilkårsperioder.first().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingForeldetDto>()
+            vilkårsperioder.first().vilkårsvurdering.fom shouldBe 1.januar(2025)
+            vilkårsperioder.first().vilkårsvurdering.tom shouldBe 28.februar(2025)
+            vilkårsperioder.last().vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
+            vilkårsperioder.last().vilkårsvurdering.fom shouldBe 1.mars(2025)
+            vilkårsperioder.last().vilkårsvurdering.tom shouldBe 31.mars(2025)
         }
     }
 
