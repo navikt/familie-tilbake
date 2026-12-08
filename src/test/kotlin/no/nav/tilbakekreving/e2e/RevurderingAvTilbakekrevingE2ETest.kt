@@ -50,7 +50,6 @@ import java.util.UUID
 @TestPropertySource(
     properties = [
         "tilbakekreving.toggles.nyModell.EndretKravgrunnlagVisning=true",
-        "tilbakekreving.toggles.nyModell.Revurdering=true",
     ],
 )
 class RevurderingAvTilbakekrevingE2ETest : TilbakekrevingE2EBase() {
