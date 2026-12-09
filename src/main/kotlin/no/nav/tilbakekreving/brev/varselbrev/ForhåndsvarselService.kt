@@ -1,18 +1,13 @@
 package no.nav.tilbakekreving.brev.varselbrev
 
 import no.nav.familie.tilbake.dokumentbestilling.felles.EksterneDataForBrevService
-import no.nav.familie.tilbake.dokumentbestilling.felles.domain.Brevtype
 import no.nav.familie.tilbake.dokumentbestilling.felles.pdf.PdfBrevService
 import no.nav.familie.tilbake.dokumentbestilling.varsel.VarselbrevUtil
 import no.nav.familie.tilbake.dokumentbestilling.varsel.VarselbrevUtil.Companion.TITTEL_VARSEL_TILBAKEBETALING
-import no.nav.familie.tilbake.kontrakter.dokarkiv.AvsenderMottaker
-import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.ArkiverDokumentRequest
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Dokument
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Filtype
-import no.nav.familie.tilbake.kontrakter.journalpost.AvsenderMottakerIdType
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.TracedLogger
-import no.nav.familie.tilbake.log.callId
 import no.nav.tilbakekreving.FeatureToggles
 import no.nav.tilbakekreving.LesContext
 import no.nav.tilbakekreving.SideeffektContext
@@ -22,16 +17,14 @@ import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.api.v1.dto.BestillBrevDto
 import no.nav.tilbakekreving.behandling.UttalelseInfo
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
-import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
+import no.nav.tilbakekreving.breeeev.Brevdata
 import no.nav.tilbakekreving.breeeev.standardtekster.forhåndsvarsel.ForhåndsvarselTekster
 import no.nav.tilbakekreving.brev.VarselbrevInfo
 import no.nav.tilbakekreving.brev.vedtaksbrev.BrevFormatterer
+import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.feil.ModellFeil
-import no.nav.tilbakekreving.integrasjoner.dokarkiv.DokarkivClient
-import no.nav.tilbakekreving.integrasjoner.dokarkiv.domain.OpprettJournalpostResponse
 import no.nav.tilbakekreving.integrasjoner.pdfGen.PdfGenClient
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
-import no.nav.tilbakekreving.kontrakter.frontend.models.BrevmottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.BrukeruttalelseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.HovedavsnittVarselbrevDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.IngenUttalelseDto
@@ -48,20 +41,17 @@ import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.Adresseinfo
 import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.Brevmetadata
 import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.Brevmottager
 import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.header.TekstformatererHeader
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.Brevdata
 import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.DokprodTilHtml
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.DokumentKlasse
 import no.nav.tilbakekreving.pdf.dokumentbestilling.varsel.TekstformatererVarselbrev
 import no.nav.tilbakekreving.pdf.dokumentbestilling.varsel.handlebars.dto.Varselbrevsdokument
 import org.springframework.stereotype.Service
-import java.time.LocalDate
 import java.util.UUID
+import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.Brevdata as PdfBrevdata
 
 @Service
 class ForhåndsvarselService(
     private val pdfBrevService: PdfBrevService,
     private val varselbrevUtil: VarselbrevUtil,
-    private val dokarkivClient: DokarkivClient,
     private val eksterneDataForBrevService: EksterneDataForBrevService,
     private val pdfGenClient: PdfGenClient,
     private val pdfFactory: () -> PdfGenerator = { PdfGenerator() },
@@ -69,7 +59,7 @@ class ForhåndsvarselService(
     private val logger = TracedLogger.getLogger<ForhåndsvarselService>()
 
     fun hentVarselbrevTekster(context: LesContext, behandlingId: UUID, tilbakekreving: Tilbakekreving): Varselbrevtekst {
-        val varselbrevInfo = tilbakekreving.hentVarselbrevInfo(behandlingId, context)
+        val varselbrevInfo = tilbakekreving.hentVarselbrevForhåndsvisning(behandlingId, context)
         val brevmetadata = opprettMetadata(varselbrevInfo)
         val overskrift = TekstformatererVarselbrev.lagVarselbrevsoverskrift(brevmetadata, false)
         val brevbody = TekstformatererVarselbrev.lagFritekst(opprettVarselbrevsdokument(varselbrevInfo, brevmetadata), false)
@@ -84,19 +74,19 @@ class ForhåndsvarselService(
         tilbakekreving: Tilbakekreving,
         bestillBrevDto: BestillBrevDto,
     ): ByteArray {
-        val varselbrevInfo = tilbakekreving.hentVarselbrevInfo(bestillBrevDto.behandlingId, context)
+        val varselbrevInfo = tilbakekreving.hentVarselbrevForhåndsvisning(bestillBrevDto.behandlingId, context)
         val varselbrevsdokument = opprettVarselbrevsdokument(
             varselbrevInfo = varselbrevInfo,
             brevmetadata = opprettMetadata(varselbrevInfo),
         ).copy(varseltekstFraSaksbehandler = bestillBrevDto.fritekst)
 
         return pdfBrevService.genererForhåndsvisning(
-            Brevdata(
+            PdfBrevdata(
                 mottager = Brevmottager.BRUKER,
                 overskrift = TekstformatererVarselbrev.lagVarselbrevsoverskrift(varselbrevsdokument.brevmetadata, false),
                 brevtekst = TekstformatererVarselbrev.lagFritekst(varselbrevsdokument, false),
                 metadata = varselbrevsdokument.brevmetadata,
-                vedleggHtml = hentVedlegg(varselbrevsdokument, varselbrevInfo.eksternFagsakId, SecureLog.Context.fra(tilbakekreving)),
+                vedleggHtml = hentVedlegg(varselbrevsdokument, varselbrevInfo.fagsakId, SecureLog.Context.fra(tilbakekreving)),
             ),
         )
     }
@@ -141,68 +131,66 @@ class ForhåndsvarselService(
         }
     }
 
-    private fun opprettMetadata(varselbrevInfo: VarselbrevInfo): Brevmetadata {
+    private fun opprettMetadata(
+        varselbrevInfo: Brevdata<VarselbrevInfo>,
+    ): Brevmetadata {
         return Brevmetadata(
-            sakspartId = varselbrevInfo.brukerinfo.ident,
-            sakspartsnavn = varselbrevInfo.brukerinfo.navn,
-            mottageradresse = Adresseinfo(varselbrevInfo.brukerinfo.ident, varselbrevInfo.brukerinfo.navn),
-            behandlendeEnhetsNavn = requireNotNull(varselbrevInfo.forhåndsvarselinfo.behandlendeEnhet) { "Enhetsnavn kreves for journalføring" }.navn,
-            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(varselbrevInfo.forhåndsvarselinfo.ansvarligSaksbehandler.ident),
-            saksnummer = varselbrevInfo.eksternFagsakId,
-            språkkode = varselbrevInfo.brukerinfo.språkkode,
-            ytelsestype = varselbrevInfo.ytelseType,
-            gjelderDødsfall = varselbrevInfo.brukerinfo.dødsdato != null,
+            sakspartId = varselbrevInfo.bruker.ident,
+            sakspartsnavn = varselbrevInfo.bruker.navn,
+            mottageradresse = Adresseinfo(varselbrevInfo.bruker.ident, varselbrevInfo.bruker.navn),
+            behandlendeEnhetsNavn = varselbrevInfo.signatur.ansvarligEnhet,
+            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(varselbrevInfo.signatur.ansvarligSaksbehandlerIdent),
+            saksnummer = varselbrevInfo.fagsakId,
+            språkkode = varselbrevInfo.bruker.språkkode,
+            ytelsestype = varselbrevInfo.ytelse.tilYtelseDTO(),
+            gjelderDødsfall = varselbrevInfo.bruker.dødsdato != null,
         )
     }
 
-    private fun opprettVarselbrevsdokument(varselbrevInfo: VarselbrevInfo, brevmetadata: Brevmetadata): Varselbrevsdokument {
+    private fun opprettVarselbrevsdokument(varselbrevInfo: Brevdata<VarselbrevInfo>, brevmetadata: Brevmetadata): Varselbrevsdokument {
         return Varselbrevsdokument(
             brevmetadata = brevmetadata,
-            beløp = varselbrevInfo.forhåndsvarselinfo.beløp,
-            revurderingsvedtaksdato = varselbrevInfo.forhåndsvarselinfo.revurderingsvedtaksdato,
-            fristdatoForTilbakemelding = varselbrevInfo.opprinneligUttalelsesfrist,
-            feilutbetaltePerioder = varselbrevInfo.forhåndsvarselinfo.feilutbetaltePerioder,
-            varsletBeløp = varselbrevInfo.forhåndsvarselinfo.beløp,
-            varsletDato = varselbrevInfo.varsletDato,
-            hjemlerForTilbakekreving = BrevFormatterer.lagForhåndsvarselHjemmelAvsnitt(varselbrevInfo.hjemlerForTilbakekreving, Språkkode.NB),
+            beløp = varselbrevInfo.data.forhåndsvarselinfo.beløp,
+            revurderingsvedtaksdato = varselbrevInfo.data.forhåndsvarselinfo.revurderingsvedtaksdato,
+            fristdatoForTilbakemelding = varselbrevInfo.data.opprinneligUttalelsesfrist,
+            feilutbetaltePerioder = varselbrevInfo.data.forhåndsvarselinfo.feilutbetaltePerioder,
+            varsletBeløp = varselbrevInfo.data.forhåndsvarselinfo.beløp,
+            varsletDato = varselbrevInfo.data.varsletDato,
+            hjemlerForTilbakekreving = BrevFormatterer.lagForhåndsvarselHjemmelAvsnitt(varselbrevInfo.data.hjemlerForTilbakekreving, Språkkode.NB),
             nyModell = true,
         )
     }
 
-    fun journalførVarselbrev(
-        varselbrevBehov: VarselbrevJournalføringBehov,
+    fun lagForhåndsvarselDokument(
+        brev: Brevdata<VarselbrevInfo>,
         logContext: SecureLog.Context,
         features: FeatureToggles,
-    ): OpprettJournalpostResponse {
-        val fristForUttalelse = varselbrevBehov.info.opprinneligUttalelsesfrist
-        val brevdata = hentBrevdata(varselbrevBehov, fristForUttalelse, logContext)
-        val dokument = Dokument(
+    ): Dokument {
+        val brevdata = hentBrevdata(brev, logContext)
+        return Dokument(
             dokument = if (features[Toggle.ForhandsvarselTypst]) {
                 pdfGenClient.hentPdfForForhåndsvarsel(
                     VarselbrevDataDto(
                         hovedavsnitt = HovedavsnittVarselbrevDto(
-                            tittel = BrevFormatterer.lagForhåndsvarselOverskrift(varselbrevBehov.ytelse),
+                            tittel = BrevFormatterer.lagForhåndsvarselOverskrift(brev.ytelse),
                             innhold = BrevFormatterer.forhåndsvarselInnledning(
-                                beløp = varselbrevBehov.info.forhåndsvarselinfo.beløp.toString(),
-                                periode = varselbrevBehov.info.forhåndsvarselinfo.feilutbetaltePerioder.first(),
-                                frist = varselbrevBehov.info.opprinneligUttalelsesfrist,
-                                ytelse = varselbrevBehov.ytelse,
+                                beløp = brev.data.forhåndsvarselinfo.beløp.toString(),
+                                periode = brev.data.forhåndsvarselinfo.feilutbetaltePerioder.first(),
+                                frist = brev.data.opprinneligUttalelsesfrist,
+                                ytelse = brev.ytelse,
                             ),
                         ),
                         underavsnitt = ForhåndsvarselTekster.STANDARD_BUNNTEKSTER.map {
-                            UnderavsnittElementDto(it.tittel, it.avsnitt(varselbrevBehov.ytelse).map { underavsnitt -> RentekstElementDto(underavsnitt) })
+                            UnderavsnittElementDto(it.tittel, it.avsnitt(brev.ytelse).map { underavsnitt -> RentekstElementDto(underavsnitt) })
                         },
-                        brevGjelder = BrevmottakerDto(
-                            navn = varselbrevBehov.brukerinfo.navn,
-                            personIdent = varselbrevBehov.brukerinfo.ident,
-                        ),
+                        brevGjelder = brev.bruker.tilBrevmottakerDto(),
                         signatur = SignaturDto(
-                            enhetNavn = requireNotNull(varselbrevBehov.info.forhåndsvarselinfo.behandlendeEnhet) { "Enhetsnavn kreves for journalføring" }.navn,
-                            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(varselbrevBehov.info.forhåndsvarselinfo.ansvarligSaksbehandler.ident),
+                            enhetNavn = brev.signatur.ansvarligEnhet,
+                            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(brev.signatur.ansvarligSaksbehandlerIdent),
                             besluttendeSaksbehandler = null,
                         ),
                         sendtDato = SystemKlokke.dagensDato(),
-                        saksnummer = varselbrevBehov.tilbakekrevingId,
+                        saksnummer = brev.tilbakekrevingId,
                     ),
                 )
             } else {
@@ -213,75 +201,47 @@ class ForhåndsvarselService(
             tittel = brevdata.tittel,
             dokumenttype = null,
         )
-
-        val arkiverDokument =
-            ArkiverDokumentRequest(
-                fnr = varselbrevBehov.brukerinfo.ident,
-                forsøkFerdigstill = true,
-                hoveddokumentvarianter = listOf(dokument),
-                fagsakId = varselbrevBehov.info.eksternFagsakId,
-                journalførendeEnhet = varselbrevBehov.info.forhåndsvarselinfo.behandlendeEnhet!!.kode,
-                avsenderMottaker = AvsenderMottaker(
-                    id = varselbrevBehov.brukerinfo.ident,
-                    idType = AvsenderMottakerIdType.FNR,
-                    navn = varselbrevBehov.brukerinfo.navn,
-                ),
-                eksternReferanseId = lagEksternReferanseId(
-                    varselbrevBehov.behandlingId,
-                    Brevtype.VARSEL,
-                    brevdata.mottager,
-                ),
-            )
-
-        return dokarkivClient.opprettOgSendJournalpostRequest(
-            arkiverDokument = arkiverDokument,
-            fagsaksystem = varselbrevBehov.ytelse.tilDokarkivFagsaksystem(),
-            brevkode = varselbrevBehov.ytelse.tilFagsystemDTO().name + "-TILB",
-            tema = varselbrevBehov.ytelse.tilTema(),
-            dokuemntkategori = DokumentKlasse.B,
-            behandlingId = varselbrevBehov.behandlingId,
-        )
     }
 
     private fun hentBrevdata(
-        varselbrevBehov: VarselbrevJournalføringBehov,
-        fristForUttalelse: LocalDate,
+        brev: Brevdata<VarselbrevInfo>,
         logContext: SecureLog.Context,
-    ): Brevdata {
-        val brevmetadata = hentBrevMetadata(varselbrevBehov)
+    ): PdfBrevdata {
+        val data = brev.data
+        val brevmetadata = hentBrevMetadata(brev)
         val varselbrevsdokument = Varselbrevsdokument(
             brevmetadata = brevmetadata,
-            beløp = varselbrevBehov.info.forhåndsvarselinfo.beløp,
-            revurderingsvedtaksdato = varselbrevBehov.info.forhåndsvarselinfo.revurderingsvedtaksdato,
-            fristdatoForTilbakemelding = fristForUttalelse,
-            varseltekstFraSaksbehandler = varselbrevBehov.info.tekstFraSaksbehandler,
-            feilutbetaltePerioder = varselbrevBehov.info.forhåndsvarselinfo.feilutbetaltePerioder,
-            hjemlerForTilbakekreving = BrevFormatterer.lagForhåndsvarselHjemmelAvsnitt(varselbrevBehov.info.hjemlerForTilbakekreving, Språkkode.NB),
+            beløp = data.forhåndsvarselinfo.beløp,
+            revurderingsvedtaksdato = data.forhåndsvarselinfo.revurderingsvedtaksdato,
+            fristdatoForTilbakemelding = data.opprinneligUttalelsesfrist,
+            varseltekstFraSaksbehandler = data.tekstFraSaksbehandler,
+            feilutbetaltePerioder = data.forhåndsvarselinfo.feilutbetaltePerioder,
+            hjemlerForTilbakekreving = BrevFormatterer.lagForhåndsvarselHjemmelAvsnitt(data.hjemlerForTilbakekreving, Språkkode.NB),
             nyModell = true,
         )
 
-        return Brevdata(
+        return PdfBrevdata(
             mottager = Brevmottager.BRUKER,
             metadata = brevmetadata,
             tittel = brevmetadata.tittel,
             overskrift = TekstformatererVarselbrev.lagVarselbrevsoverskrift(brevmetadata, false),
             brevtekst = TekstformatererVarselbrev.lagFritekst(varselbrevsdokument, false),
-            vedleggHtml = hentVedlegg(varselbrevsdokument, varselbrevBehov.info.eksternFagsakId, logContext),
+            vedleggHtml = hentVedlegg(varselbrevsdokument, brev.fagsakId, logContext),
         )
     }
 
-    private fun hentBrevMetadata(varselbrevBehov: VarselbrevJournalføringBehov): Brevmetadata {
+    private fun hentBrevMetadata(brev: Brevdata<*>): Brevmetadata {
         return Brevmetadata(
-            sakspartId = varselbrevBehov.brukerinfo.ident,
-            sakspartsnavn = varselbrevBehov.brukerinfo.navn,
-            tittel = hentVarselbrevTittel(varselbrevBehov),
-            mottageradresse = Adresseinfo(varselbrevBehov.brukerinfo.ident, varselbrevBehov.brukerinfo.navn),
-            behandlendeEnhetsNavn = requireNotNull(varselbrevBehov.info.forhåndsvarselinfo.behandlendeEnhet) { "Enhetsnavn kreves for journalføring" }.navn,
-            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(varselbrevBehov.info.forhåndsvarselinfo.ansvarligSaksbehandler.ident),
-            saksnummer = varselbrevBehov.info.eksternFagsakId,
-            språkkode = varselbrevBehov.brukerinfo.språkkode,
-            ytelsestype = varselbrevBehov.ytelse.tilYtelseDTO(),
-            gjelderDødsfall = varselbrevBehov.gjelderDødsfall,
+            sakspartId = brev.bruker.ident,
+            sakspartsnavn = brev.bruker.navn,
+            tittel = hentVarselbrevTittel(brev.ytelse),
+            mottageradresse = Adresseinfo(brev.bruker.ident, brev.bruker.navn),
+            behandlendeEnhetsNavn = brev.signatur.ansvarligEnhet,
+            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(brev.signatur.ansvarligSaksbehandlerIdent),
+            saksnummer = brev.fagsakId,
+            språkkode = brev.bruker.språkkode,
+            ytelsestype = brev.ytelse.tilYtelseDTO(),
+            gjelderDødsfall = brev.bruker.dødsdato != null,
             institusjon = null, // Todo når vi skal håndtere institusjon
         )
     }
@@ -299,7 +259,7 @@ class ForhåndsvarselService(
         )
     }
 
-    private fun hentPdf(brevdata: Brevdata, logContext: SecureLog.Context): ByteArray {
+    private fun hentPdf(brevdata: PdfBrevdata, logContext: SecureLog.Context): ByteArray {
         val pdfGenerator = pdfFactory()
         val html = lagHtml(brevdata)
         try {
@@ -316,7 +276,7 @@ class ForhåndsvarselService(
         }
     }
 
-    private fun lagHtml(data: Brevdata): String {
+    private fun lagHtml(data: PdfBrevdata): String {
         val header = TekstformatererHeader.lagHeader(
             brevmetadata = data.metadata,
             overskrift = data.overskrift,
@@ -325,18 +285,8 @@ class ForhåndsvarselService(
         return header + innholdHtml + data.vedleggHtml
     }
 
-    private fun lagEksternReferanseId(
-        behandlingId: UUID,
-        brevtype: Brevtype,
-        mottager: Brevmottager,
-    ): String {
-        // alle brev kan potensielt bli sendt til både bruker og kopi verge. 2 av breva kan potensielt bli sendt flere gonger
-        val callId = callId()
-        return "${behandlingId}_${brevtype.name.lowercase()}_${mottager.name.lowercase()}_$callId"
-    }
-
-    private fun hentVarselbrevTittel(varselbrevBehov: VarselbrevJournalføringBehov): String {
-        return "$TITTEL_VARSEL_TILBAKEBETALING ${varselbrevBehov.ytelse.hentYtelsesnavn(Språkkode.NB)}"
+    private fun hentVarselbrevTittel(ytelse: Ytelse): String {
+        return "$TITTEL_VARSEL_TILBAKEBETALING ${ytelse.hentYtelsesnavn(Språkkode.NB)}"
     }
 
     fun hentForhåndsvarselTekster(
@@ -344,12 +294,12 @@ class ForhåndsvarselService(
         lesContext: LesContext,
         behandlingId: UUID,
     ): VarselbrevTekstDto {
-        val varselbrevInfo = tilbakekreving.hentVarselbrevInfo(behandlingId, lesContext)
+        val varselbrevInfo = tilbakekreving.hentVarselbrevForhåndsvisning(behandlingId, lesContext)
         val ytelse = tilbakekreving.eksternFagsak.hentYtelse()
         val innledning = BrevFormatterer.forhåndsvarselInnledning(
-            beløp = varselbrevInfo.forhåndsvarselinfo.beløp.toString(),
-            periode = varselbrevInfo.forhåndsvarselinfo.feilutbetaltePerioder.first(),
-            frist = varselbrevInfo.opprinneligUttalelsesfrist,
+            beløp = varselbrevInfo.data.forhåndsvarselinfo.beløp.toString(),
+            periode = varselbrevInfo.data.forhåndsvarselinfo.feilutbetaltePerioder.first(),
+            frist = varselbrevInfo.data.opprinneligUttalelsesfrist,
             ytelse = ytelse,
         )
         return VarselbrevTekstDto(

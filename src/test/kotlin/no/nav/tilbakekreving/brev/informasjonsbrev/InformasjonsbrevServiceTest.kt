@@ -17,7 +17,6 @@ class InformasjonsbrevServiceTest {
     fun `henter data for informasjonsbrev`() {
         val brukerdata = BrevmottakerDto(navn = "Ola Nordmann", personIdent = "12345678901")
         val infobrevData = InfobrevData(
-            brukerdata = brukerdata,
             tittel = "Nav har avsluttet saken din om tilbakebetaling",
             innhold = listOf("Første avsnitt", "Andre avsnitt"),
             underavsnitt = listOf(
@@ -31,7 +30,7 @@ class InformasjonsbrevServiceTest {
             tilbakekrevingId = "tilbakekreving-1",
         )
 
-        InformasjonsbrevService.hentInformasjonsbrevData(infobrevData) shouldBe InformasjonsbrevDataDto(
+        InformasjonsbrevService.hentInformasjonsbrevData(brukerdata, infobrevData) shouldBe InformasjonsbrevDataDto(
             hovedavsnitt = HovedavsnittInformasjonsbrevDto(
                 tittel = "Nav har avsluttet saken din om tilbakebetaling",
                 innhold = listOf("Første avsnitt", "Andre avsnitt"),

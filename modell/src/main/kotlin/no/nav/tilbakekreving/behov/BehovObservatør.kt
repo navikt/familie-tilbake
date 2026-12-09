@@ -6,18 +6,12 @@ interface BehovObservatør {
     )
 
     fun håndter(
-        behov: VarselbrevJournalføringBehov,
-    )
-
-    fun håndter(
         behov: BrukerinfoBehov,
     )
 
     fun håndter(behov: IverksettelseBehov)
 
-    fun håndter(behov: VedtaksbrevJournalføringBehov)
-
-    fun håndter(behov: InfobrevJournalføringBehov)
+    fun håndter(behov: JournalførBrevBehov<*>)
 
     fun håndter(behov: DistribuerJournalpostBehov)
 

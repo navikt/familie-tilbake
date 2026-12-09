@@ -3,7 +3,6 @@ package no.nav.tilbakekreving.brev
 import no.nav.tilbakekreving.FeatureToggles
 import no.nav.tilbakekreving.Klokke
 import no.nav.tilbakekreving.Toggle
-import no.nav.tilbakekreving.aktør.Bruker
 import no.nav.tilbakekreving.behandling.Forhåndsvarselinfo
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.entities.BrevEntity
@@ -93,11 +92,12 @@ data class Varselbrev(
         varselbrevSendtTid = sendtTid,
     )
 
-    fun tilVarselbrevInfo(bruker: Bruker, forhåndsvarselinfo: Forhåndsvarselinfo, eksternFagsak: EksternFagsak) = VarselbrevInfo(
+    fun tilVarselbrevInfo(
+        forhåndsvarselinfo: Forhåndsvarselinfo,
+        eksternFagsak: EksternFagsak,
+    ) = VarselbrevInfo(
         id = id,
-        brukerinfo = bruker.hentBrukerinfo(),
         forhåndsvarselinfo = forhåndsvarselinfo,
-        eksternFagsakId = eksternFagsak.eksternId(),
         ytelseType = eksternFagsak.ytelse.tilYtelseDTO(),
         hjemlerForTilbakekreving = eksternFagsak.forhåndsvarselHjemlerForTilbakekreving(),
         varsletDato = sendtTid,

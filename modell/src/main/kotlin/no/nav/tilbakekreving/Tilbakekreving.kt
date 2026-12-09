@@ -22,12 +22,16 @@ import no.nav.tilbakekreving.behandling.saksbehandling.Venter
 import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
 import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
 import no.nav.tilbakekreving.behandlingslogg.LoggInnslag
+import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.KorrigertKravgrunnlagBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
+import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
+import no.nav.tilbakekreving.breeeev.Brevdata
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.mottaker.Brevmottakere
 import no.nav.tilbakekreving.brev.Brev
 import no.nav.tilbakekreving.brev.BrevHistorikk
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Informasjonsbrev
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
 import no.nav.tilbakekreving.brev.Varselbrev
@@ -46,14 +50,12 @@ import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
-import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.hendelse.SperretStatusmeldingHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.historikk.HistorikkReferanse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingstype
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsårsakstype
@@ -149,26 +151,13 @@ class Tilbakekreving internal constructor(
         }
     }
 
-    fun håndter(hendelse: VarselbrevJournalføringHendelse, sideeffektContext: SideeffektContext) {
-        tilstand.håndter(this, hendelse, sideeffektContext)
-        sideeffektContext.logg(
-            behandlingsloggstype = Behandlingsloggstype.VARSELBREV_JOURNALFØRT,
-            behandlingId = behandlingHistorikk.nåværende().entry.id,
-            EkstraInfo.JOURNALPOST_ID to hendelse.journalpostId,
-            EkstraInfo.DOKUMENTINFO_ID to hendelse.dokumentInfoId,
-        )
-    }
-
-    fun håndter(hendelse: InfobrevJournalføringHendelse, sideeffektContext: SideeffektContext) {
-        tilstand.håndter(this, hendelse, sideeffektContext)
-
-        behandlingHistorikk.nåværende().entry.utførEndring(::tilstand, sideeffektContext, this, eksternFagsak.ytelse, tilbakekrevingId = id) {
-            sideeffektContext.logg(
-                behandlingsloggstype = Behandlingsloggstype.INFORMASJONSBREV_JOURNALFØRT,
-                behandlingId = id,
-                EkstraInfo.JOURNALPOST_ID to hendelse.journalpostId,
-                EkstraInfo.DOKUMENTINFO_ID to hendelse.dokumentInfoId,
-            )
+    fun håndter(hendelse: JournalførBrevHendelse, sideeffektContext: SideeffektContext) {
+        if (hendelse.brevtype == Brevtype.INFORMASJONSBREV) {
+            behandlingHistorikk.nåværende().entry.utførEndring(::tilstand, sideeffektContext, this, eksternFagsak.ytelse, tilbakekrevingId = id) {
+                tilstand.håndter(this@Tilbakekreving, hendelse, sideeffektContext)
+            }
+        } else {
+            tilstand.håndter(this, hendelse, sideeffektContext)
         }
     }
 
@@ -180,16 +169,6 @@ class Tilbakekreving internal constructor(
 
     fun håndter(iverksettelseHendelse: IverksettelseHendelse, sideeffektContext: SideeffektContext) {
         tilstand.håndter(this, iverksettelseHendelse, sideeffektContext)
-    }
-
-    fun håndter(hendelse: JournalføringHendelse, sideeffektContext: SideeffektContext) {
-        tilstand.håndter(this, hendelse, sideeffektContext)
-        sideeffektContext.logg(
-            behandlingsloggstype = Behandlingsloggstype.VEDTAKSBREV_JOURNALFØRT,
-            behandlingId = hendelse.behandlingId,
-            EkstraInfo.JOURNALPOST_ID to hendelse.journalpostId,
-            EkstraInfo.DOKUMENTINFO_ID to hendelse.dokumentInfoId,
-        )
     }
 
     fun håndter(påminnelse: Påminnelse, sideeffektContext: SideeffektContext) {
@@ -381,15 +360,44 @@ class Tilbakekreving internal constructor(
         }
     }
 
+    fun <T : SpesifikkeBrevdata<T>> trengerJournalføring(
+        sideeffektContext: SideeffektContext,
+        brevId: UUID,
+        brevtype: Brevtype,
+        data: T,
+    ) {
+        val behandling = behandlingHistorikk.nåværende().entry
+        sideeffektContext.behovObservatør.håndter(
+            JournalførBrevBehov(
+                brevId = brevId,
+                behandlingId = behandling.id,
+                journalførendeEnhet = behandling.journalførendeEnhet(),
+                brevtype = brevtype,
+                brev = brevdata(data),
+                sporing = behandling.sporingsinformasjon(),
+            ),
+        )
+    }
+
+    private fun <T> brevdata(data: T): Brevdata<T> {
+        val bruker = requireNotNull(bruker) { "Trenger bruker for å lage brev" }
+        return Brevdata(
+            fagsakId = eksternFagsak.eksternId(),
+            tilbakekrevingId = id,
+            ytelse = eksternFagsak.ytelse,
+            bruker = bruker.hentBrukerinfo(),
+            data = data,
+            signatur = behandlingHistorikk.nåværende().entry.brevSignatur(),
+        )
+    }
+
     fun trengerVarselbrevJournalføring(sideeffektContext: SideeffektContext) {
         val behandling = behandlingHistorikk.nåværende().entry
-        behandling.trengerVarselbrevJournalføring(
-            sideeffektContext = sideeffektContext,
+        val varselbrevInfo = brevHistorikk.sisteAv<Varselbrev>()!!.tilVarselbrevInfo(
+            forhåndsvarselinfo = behandling.hentForhåndsvarselinfo(),
             eksternFagsak = eksternFagsak,
-            brukerinfo = bruker!!.hentBrukerinfo(),
-            varselbrevInfo = brevHistorikk.sisteAv<Varselbrev>()!!.tilVarselbrevInfo(bruker!!, behandling.hentForhåndsvarselinfo(), eksternFagsak),
-            tilbakekrevingId = id,
         )
+        trengerJournalføring(sideeffektContext, varselbrevInfo.id, Brevtype.VARSELBREV, varselbrevInfo)
     }
 
     fun trengerBrukerinfo(sideeffektContext: SideeffektContext) {
@@ -409,13 +417,16 @@ class Tilbakekreving internal constructor(
     }
 
     fun trengerVedtaksbrevJournalføring(sideeffektContext: SideeffektContext) {
-        behandlingHistorikk.nåværende().entry.trengerVedtaksbrevJournalføring(
+        val behandling = behandlingHistorikk.nåværende().entry
+        trengerJournalføring(
             sideeffektContext = sideeffektContext,
-            brevId = brevHistorikk.nåværende().entry.id,
-            ytelse = eksternFagsak.ytelse,
-            bruker = requireNotNull(bruker) { "Bruker kreves for journalføring av vedtaksbrev." },
-            fagsakId = eksternFagsak.eksternId(),
-            tilbakekrevingId = id,
+            brevId = brevHistorikk.sisteAv<Vedtaksbrev>()!!.id,
+            brevtype = Brevtype.VEDTAKSBREV,
+            data = behandling.lagVedtaksbrevInfo(
+                behandlerIForhåndsvisning = null,
+                ytelse = eksternFagsak.ytelse,
+                tilbakekrevingId = id,
+            ),
         )
     }
 
@@ -439,16 +450,18 @@ class Tilbakekreving internal constructor(
     }
 
     fun trengerInfobrevJournalføring(sideeffektContext: SideeffektContext) {
-        val informasjonsbrev = brevHistorikk.nåværende().entry
-        behandlingHistorikk.nåværende().entry.trengerInfobrevJournalføring(
+        val informasjonsbrev = brevHistorikk.sisteAv<Informasjonsbrev>()!!
+        val behandling = behandlingHistorikk.nåværende().entry
+        trengerJournalføring(
             sideeffektContext = sideeffektContext,
             brevId = informasjonsbrev.id,
-            ytelse = eksternFagsak.ytelse,
-            bruker = requireNotNull(bruker) { "Bruker kreves for journalføring av informasjonsbrev." },
-            fagsakId = eksternFagsak.eksternId(),
-            tilbakekrevingId = id,
-            varsletDato = requireNotNull(brevHistorikk.sisteAv<Varselbrev>()) { "Forhåndsvarsel kreves for journalføring av informasjonsbrev om bortfalt krav." }.sendtTid,
-            sendtDato = informasjonsbrev.sendtTid,
+            brevtype = Brevtype.INFORMASJONSBREV,
+            data = behandling.lagInfobrevData(
+                ytelse = eksternFagsak.ytelse,
+                tilbakekrevingId = id,
+                varsletDato = requireNotNull(brevHistorikk.sisteAv<Varselbrev>()) { "Forhåndsvarsel kreves for journalføring av informasjonsbrev om bortfalt krav." }.sendtTid,
+                sendtDato = informasjonsbrev.sendtTid,
+            ),
         )
     }
 
@@ -496,11 +509,13 @@ class Tilbakekreving internal constructor(
 
     fun hentBehandlingsinformasjon(): Behandlingsinformasjon = behandlingHistorikk.nåværende().entry.hentBehandlingsinformasjon()
 
-    fun hentVedtaksbrevInfo(behandlingId: UUID): VedtaksbrevInfo {
-        return behandlingHistorikk.entry(behandlingId).hentVedtaksbrevInfo(
-            bruker = requireNotNull(bruker) { { "Bruker kreves for å hente vedtaksbrev informajson." } },
-            ytelse = eksternFagsak.ytelse,
-            tilbakekrevingId = id,
+    fun hentVedtaksbrev(behandlingId: UUID, lesContext: LesContext): Brevdata<VedtaksbrevInfo> {
+        return brevdata(
+            behandlingHistorikk.entry(behandlingId).lagVedtaksbrevInfo(
+                behandlerIForhåndsvisning = lesContext.behandler,
+                ytelse = eksternFagsak.ytelse,
+                tilbakekrevingId = id,
+            ),
         )
     }
 
@@ -630,10 +645,15 @@ class Tilbakekreving internal constructor(
         }
     }
 
-    fun hentVarselbrevInfo(behandlingId: UUID, lesContext: LesContext): VarselbrevInfo {
+    fun hentVarselbrevForhåndsvisning(behandlingId: UUID, lesContext: LesContext): Brevdata<VarselbrevInfo> {
         val behandling = hentBehandling(behandlingId)
         val varselbrev = behandling.opprettVarselbrev("", lesContext)
-        return varselbrev.tilVarselbrevInfo(bruker!!, behandling.hentForhåndsvarselinfo(), eksternFagsak)
+        return brevdata(
+            varselbrev.tilVarselbrevInfo(
+                forhåndsvarselinfo = behandling.hentForhåndsvarselinfo(),
+                eksternFagsak = eksternFagsak,
+            ),
+        )
     }
 
     fun nyHentForhåndsvarselFrontendDto(behandlingId: UUID, klokke: Klokke): ForhaandsvarselResponseDto {

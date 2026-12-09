@@ -95,7 +95,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
                     ),
                 ),
             ),
-            vedtaksbrevInfo,
+            vedtaksbrevInfo.data,
             SystemKlokke,
         )
 
@@ -137,7 +137,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
             ),
             avsnitt = emptyList(),
         )
-        nyVedtaksbrevService.oppdaterVedtaksbrevData(behandlingId, førsteData, info, klokke)
+        nyVedtaksbrevService.oppdaterVedtaksbrevData(behandlingId, førsteData, info.data, klokke)
         val førOppdatering = nyVedtaksbrevService.hentVedtaksbrevData(behandlingId, info, ANSVARLIG_BESLUTTER)
 
         val sisteData = førsteData.copy(
@@ -146,7 +146,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
             ),
         )
         klokke.settTid(2.januar(2026))
-        val oppdatert = nyVedtaksbrevService.oppdaterVedtaksbrevData(behandlingId, sisteData, info, klokke)
+        val oppdatert = nyVedtaksbrevService.oppdaterVedtaksbrevData(behandlingId, sisteData, info.data, klokke)
         val hentet = nyVedtaksbrevService.hentVedtaksbrevData(behandlingId, info, ANSVARLIG_BESLUTTER)
 
         hentet.hovedavsnitt.underavsnitt shouldBe listOf(RentekstElementDto("Siste tekst"))
@@ -184,7 +184,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
                     ),
                 ),
             ),
-            originalVedtaksbrevInfo,
+            originalVedtaksbrevInfo.data,
             SystemKlokke,
         )
 
@@ -235,7 +235,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
                     ),
                 ),
             ),
-            originalVedtaksbrevInfo,
+            originalVedtaksbrevInfo.data,
             SystemKlokke,
         )
 
@@ -259,7 +259,7 @@ class NyVedtaksbrevServiceTest : TilbakekrevingE2EBase() {
                     ),
                 ),
             ),
-            info = midlertidigVedtaksbrevInfo,
+            info = midlertidigVedtaksbrevInfo.data,
             klokke = SystemKlokke,
         )
 

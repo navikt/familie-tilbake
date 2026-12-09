@@ -106,7 +106,7 @@ class BehandlingApiController(
         return ResponseEntity.ok(
             nyVedtaksbrevService.hentVedtaksbrevData(
                 UUID.fromString(behandlingId),
-                tilbakekreving.hentVedtaksbrevInfo(UUID.fromString(behandlingId)),
+                tilbakekreving.hentVedtaksbrev(UUID.fromString(behandlingId), tilbakekrevingService.lesecontext()),
                 beslutter,
             ),
         )
@@ -138,7 +138,7 @@ class BehandlingApiController(
             nyVedtaksbrevService.oppdaterVedtaksbrevData(
                 behandlingId = behandlingId,
                 data = vedtaksbrevRedigerbareDataUpdateDto,
-                info = tilbakekreving.hentVedtaksbrevInfo(behandlingId),
+                info = tilbakekreving.hentVedtaksbrev(behandlingId, tilbakekrevingService.lesecontext()).data,
                 klokke = SystemKlokke,
             ),
         )

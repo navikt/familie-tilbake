@@ -5,7 +5,10 @@ import no.nav.tilbakekreving.SideeffektContext
 import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.behandling.Behandling
 import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
-import no.nav.tilbakekreving.hendelse.JournalføringHendelse
+import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
+import no.nav.tilbakekreving.brev.Brevtype
+import no.nav.tilbakekreving.feil.ModellFeil
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import java.time.Duration
@@ -27,13 +30,20 @@ object JournalførVedtak : Tilstand {
 
     override fun håndter(
         tilbakekreving: Tilbakekreving,
-        journalføringHendelse: JournalføringHendelse,
+        journalførBrevHendelse: JournalførBrevHendelse,
         sideeffektContext: SideeffektContext,
     ) {
-        tilbakekreving.brevHistorikk.entry(journalføringHendelse.brevId).brevSendt(
-            journalpostId = journalføringHendelse.journalpostId,
-            dokumentInfoId = journalføringHendelse.dokumentInfoId,
+        if (journalførBrevHendelse.brevtype != Brevtype.VEDTAKSBREV) {
+            throw ModellFeil.UgyldigOperasjonException(
+                "Forventet ikke journalføring av ${journalførBrevHendelse.brevtype} i $tilbakekrevingTilstand",
+                tilbakekreving.sporingsinformasjon(),
+            )
+        }
+        tilbakekreving.brevHistorikk.entry(journalførBrevHendelse.brevId).brevSendt(
+            journalpostId = journalførBrevHendelse.journalpostId,
+            dokumentInfoId = journalførBrevHendelse.dokumentInfoId,
         )
         tilbakekreving.byttTilstand(DistribuerVedtak, sideeffektContext)
+        journalførBrevHendelse.logg(tilbakekreving, sideeffektContext, Behandlingsloggstype.VEDTAKSBREV_JOURNALFØRT)
     }
 }

@@ -1,18 +1,13 @@
 package no.nav.tilbakekreving.brev.vedtaksbrev
 
 import no.nav.familie.tilbake.dokumentbestilling.felles.EksterneDataForBrevService
-import no.nav.familie.tilbake.dokumentbestilling.felles.domain.Brevtype
-import no.nav.familie.tilbake.kontrakter.dokarkiv.AvsenderMottaker
-import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.ArkiverDokumentRequest
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Dokument
 import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Filtype
-import no.nav.familie.tilbake.kontrakter.journalpost.AvsenderMottakerIdType
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.TracedLogger
-import no.nav.familie.tilbake.log.callId
 import no.nav.tilbakekreving.Klokke
-import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.breeeev.BegrunnetPeriode
+import no.nav.tilbakekreving.breeeev.Brevdata
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster
 import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler
@@ -20,8 +15,6 @@ import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler.Compani
 import no.nav.tilbakekreving.breeeev.begrunnelse.VilkårsvurderingBegrunnelse
 import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
 import no.nav.tilbakekreving.brev.vedtaksbrev.BrevFormatterer.tilDto
-import no.nav.tilbakekreving.integrasjoner.dokarkiv.DokarkivClient
-import no.nav.tilbakekreving.integrasjoner.dokarkiv.domain.OpprettJournalpostResponse
 import no.nav.tilbakekreving.integrasjoner.pdfGen.PdfGenClient
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
 import no.nav.tilbakekreving.kontrakter.frontend.models.AvsnittDto
@@ -40,8 +33,6 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.UnderavsnittElementDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevDataDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevRedigerbareDataDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevRedigerbareDataUpdateDto
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.Brevmottager
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.DokumentKlasse
 import no.nav.tilbakekreving.saksbehandler.Behandler
 import org.springframework.stereotype.Service
 import java.time.LocalDate
@@ -53,17 +44,17 @@ import java.util.UUID
 class NyVedtaksbrevService(
     private val vedtaksbrevDataRepository: VedtaksbrevDataRepository,
     private val eksterneDataForBrevService: EksterneDataForBrevService,
-    private val dokarkivClient: DokarkivClient,
     private val pdfGenClient: PdfGenClient,
 ) {
     private val log = TracedLogger.getLogger<NyVedtaksbrevService>()
 
-    fun hentVedtaksbrevData(behandlingId: UUID, vedtaksbrevInfo: VedtaksbrevInfo, beslutter: Behandler): VedtaksbrevDataDto {
-        val beslutter = beslutter.takeIf { it.ident != vedtaksbrevInfo.signatur.ansvarligSaksbehandlerIdent }
+    fun hentVedtaksbrevData(behandlingId: UUID, dokumentInfo: Brevdata<VedtaksbrevInfo>, beslutter: Behandler): VedtaksbrevDataDto {
+        val vedtaksbrevInfo = dokumentInfo.data
+        val beslutter = beslutter.takeIf { it.ident != dokumentInfo.signatur.ansvarligSaksbehandlerIdent }
 
         val signatur = SignaturDto(
-            enhetNavn = vedtaksbrevInfo.signatur.ansvarligEnhet,
-            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(vedtaksbrevInfo.signatur.ansvarligSaksbehandlerIdent),
+            enhetNavn = dokumentInfo.signatur.ansvarligEnhet,
+            ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(dokumentInfo.signatur.ansvarligSaksbehandlerIdent),
             besluttendeSaksbehandler = beslutter?.let { eksterneDataForBrevService.hentSaksbehandlernavn(it.ident) },
         )
 
@@ -81,7 +72,7 @@ class NyVedtaksbrevService(
                 )
             },
             sistOppdatert = OffsetDateTime.now(),
-            brevGjelder = vedtaksbrevInfo.brukerdata,
+            brevGjelder = dokumentInfo.bruker.tilBrevmottakerDto(),
             sendtDato = BrevFormatterer.norskDato(LocalDate.now()),
             ytelse = vedtaksbrevInfo.ytelse,
             bunntekster = vedtaksbrevInfo.bunntekster.map(::tilStandardtekst),
@@ -103,7 +94,7 @@ class NyVedtaksbrevService(
         return VedtaksbrevDataDto(
             hovedavsnitt = mapHovedavsnitt(lagredeData.hovedavsnitt, vedtaksbrevInfo),
             avsnitt = vedtaksbrevInfo.perioder?.map { mapAvsnitt(it, lagredeData.avsnitt) },
-            brevGjelder = vedtaksbrevInfo.brukerdata,
+            brevGjelder = dokumentInfo.bruker.tilBrevmottakerDto(),
             ytelse = vedtaksbrevInfo.ytelse,
             sendtDato = BrevFormatterer.norskDato(LocalDate.now()),
             sistOppdatert = sistOppdatert.atOffset(ZoneOffset.UTC),
@@ -237,48 +228,14 @@ class NyVedtaksbrevService(
         }
     }
 
-    fun journalførVedtaksbrev(
-        behov: VedtaksbrevJournalføringBehov,
-    ): OpprettJournalpostResponse {
-        val arkiverDokumentRequest = ArkiverDokumentRequest(
-            fnr = behov.bruker.ident,
-            forsøkFerdigstill = true,
-            hoveddokumentvarianter = listOf(
-                Dokument(
-                    dokument = pdfGenClient.hentPdfForVedtak(hentVedtaksbrevData(behov.behandlingId, behov.vedtaksbrevInfo, behov.beslutter)),
-                    filtype = Filtype.PDFA,
-                    filnavn = "vedtak.pdf",
-                    tittel = behov.tittel,
-                    dokumenttype = null,
-                ),
-            ),
-            fagsakId = behov.fagsakId,
-            journalførendeEnhet = behov.journalførendeEnhet,
-            eksternReferanseId = lagEksternReferanseId(behov.behandlingId, Brevtype.VEDTAK, Brevmottager.BRUKER),
-            avsenderMottaker = AvsenderMottaker(
-                id = behov.bruker.ident,
-                idType = AvsenderMottakerIdType.FNR,
-                navn = behov.bruker.navn,
-            ),
+    fun lagVedtaksbrevDokument(brev: Brevdata<VedtaksbrevInfo>, behandlingId: UUID): Dokument {
+        return Dokument(
+            dokument = pdfGenClient.hentPdfForVedtak(hentVedtaksbrevData(behandlingId, brev, brev.data.beslutter)),
+            filtype = Filtype.PDFA,
+            filnavn = "vedtak.pdf",
+            tittel = brev.data.tittel,
+            dokumenttype = null,
         )
-
-        return dokarkivClient.opprettOgSendJournalpostRequest(
-            arkiverDokument = arkiverDokumentRequest,
-            fagsaksystem = behov.ytelse.tilDokarkivFagsaksystem(),
-            brevkode = behov.ytelse.tilFagsystemDTO().name + "-TILB",
-            tema = behov.ytelse.tilTema(),
-            dokuemntkategori = DokumentKlasse.VB,
-            behandlingId = behov.behandlingId,
-        )
-    }
-
-    private fun lagEksternReferanseId(
-        behandlingId: UUID,
-        brevtype: Brevtype,
-        mottager: Brevmottager,
-    ): String {
-        val callId = callId()
-        return "${behandlingId}_${brevtype.name.lowercase()}_${mottager.name.lowercase()}_$callId"
     }
 
     private fun tilEntity(dto: RotElementUpdateItemDto): VedtaksbrevDataRepository.UnderavsnittEntity? {

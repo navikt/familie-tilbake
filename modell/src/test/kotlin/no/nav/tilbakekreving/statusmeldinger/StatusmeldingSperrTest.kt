@@ -5,6 +5,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import no.nav.tilbakekreving.api.v1.dto.BehandlerRolle
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.e2e.kravgrunnlagMedBeløp
@@ -14,7 +15,7 @@ import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.fatteVedtak
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Ventegrunn
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
@@ -234,7 +235,16 @@ class StatusmeldingSperrTest {
             vurderFakta(faktastegVurdering(perioder = listOf(1.januar(2021) til 31.januar(2021))))
         }
         tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", saksbehandlerContext())
-        tilbakekreving.håndter(VarselbrevJournalføringHendelse(tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id, "123456789", "1234"), systemContext())
+        tilbakekreving.håndter(
+            JournalførBrevHendelse(
+                behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
+                journalpostId = "123456789",
+                dokumentInfoId = "1234",
+                brevtype = Brevtype.VARSELBREV,
+            ),
+            systemContext(),
+        )
 
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 

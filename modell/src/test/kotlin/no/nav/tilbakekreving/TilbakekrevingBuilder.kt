@@ -7,9 +7,9 @@ import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kontrakter.periode.Datoperiode
 import java.util.UUID
@@ -43,10 +43,12 @@ fun Tilbakekreving.sendOgDistribuerForhåndsvarsel(context: SideeffektContext = 
     sendVarselbrev(nåværendeBehandlingId(), "Tekst fra saksbehandler", context)
     val varselbrevId = requireNotNull(brevHistorikk.sisteAv<Varselbrev>()).id
     håndter(
-        VarselbrevJournalføringHendelse(
-            varselbrevId = varselbrevId,
+        JournalførBrevHendelse(
+            behandlingId = nåværendeBehandlingId(),
+            brevId = varselbrevId,
             journalpostId = "varselbrev-journalpost",
             dokumentInfoId = "varselbrev-dokument",
+            brevtype = Brevtype.VARSELBREV,
         ),
         systemContext(),
     )

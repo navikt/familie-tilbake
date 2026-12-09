@@ -2,19 +2,13 @@ package no.nav.tilbakekreving.behov
 
 import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 
 class BehovObservatørOppsamler() : BehovObservatør {
     val behovListe = mutableListOf<Behov>()
 
     override fun håndter(
         behov: FagsysteminfoBehov,
-    ) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(
-        behov: VarselbrevJournalføringBehov,
     ) {
         behovListe.add(behov)
     }
@@ -29,7 +23,7 @@ class BehovObservatørOppsamler() : BehovObservatør {
         behovListe.add(behov)
     }
 
-    override fun håndter(behov: VedtaksbrevJournalføringBehov) {
+    override fun håndter(behov: JournalførBrevBehov<*>) {
         behovListe.add(behov)
     }
 
@@ -37,28 +31,34 @@ class BehovObservatørOppsamler() : BehovObservatør {
         behovListe.add(behov)
     }
 
-    override fun håndter(behov: InfobrevJournalføringBehov) {
-        behovListe.add(behov)
-    }
-
     override fun håndter(behov: KravgrunnlagForRevurderingBehov) {
         behovListe.add(behov)
     }
 
-    fun journalføringEventFor(): VarselbrevJournalføringHendelse {
-        return VarselbrevJournalføringHendelse(
-            journalpostId = "",
-            dokumentInfoId = "",
-            varselbrevId = (behovListe.last() as VarselbrevJournalføringBehov).info.id,
-        )
+    fun journalføringBehov(brevtype: Brevtype): List<JournalførBrevBehov<*>> {
+        return behovListe.filterIsInstance<JournalførBrevBehov<*>>().filter { it.brevtype == brevtype }
+    }
+
+    fun journalføringEventFor(): JournalførBrevHendelse {
+        return behovListe.filterIsInstance<JournalførBrevBehov<*>>().last().let {
+            JournalførBrevHendelse(
+                behandlingId = it.behandlingId,
+                journalpostId = "",
+                dokumentInfoId = "",
+                brevId = it.brevId,
+                brevtype = it.brevtype,
+            )
+        }
     }
 
     fun distribuerHendelseFor(): DistribuerJournalpostHendelse {
-        return DistribuerJournalpostHendelse(
-            journalpostId = "",
-            dokumentInfoId = "",
-            brevId = (behovListe.last() as DistribuerJournalpostBehov).brevId,
-            brevtype = Brevtype.VARSELBREV,
-        )
+        return behovListe.filterIsInstance<DistribuerJournalpostBehov>().last().let {
+            DistribuerJournalpostHendelse(
+                journalpostId = "",
+                dokumentInfoId = "",
+                brevId = it.brevId,
+                brevtype = it.brevtype,
+            )
+        }
     }
 }

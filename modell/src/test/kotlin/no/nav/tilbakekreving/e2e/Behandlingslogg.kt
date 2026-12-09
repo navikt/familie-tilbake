@@ -16,7 +16,7 @@ import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.frontend.models.RolleDto
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
@@ -71,10 +71,12 @@ class Behandlingslogg {
         tilbakekreving.håndter(brukerinfoHendelse(), systemContext(behandlingslogg = behandlingslogg))
         tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", saksbehandlerContext(behandlingslogg = behandlingslogg))
         tilbakekreving.håndter(
-            hendelse = VarselbrevJournalføringHendelse(
-                varselbrevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
+            hendelse = JournalførBrevHendelse(
+                behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
                 journalpostId = "123",
                 dokumentInfoId = "321",
+                brevtype = Brevtype.VARSELBREV,
             ),
             sideeffektContext = systemContext(behandlingslogg = behandlingslogg),
         )

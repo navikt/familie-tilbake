@@ -29,9 +29,9 @@ import no.nav.tilbakekreving.applicationProps
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.DokarkivClientImpl
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.domain.OpprettJournalpostResponse
 import no.nav.tilbakekreving.integrasjoner.tokenexchange.TokenExchangeService
+import no.nav.tilbakekreving.kontrakter.brev.DokumentKlasse
 import no.nav.tilbakekreving.kontrakter.ytelse.DokarkivFagsaksystem
 import no.nav.tilbakekreving.kontrakter.ytelse.Tema
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.DokumentKlasse
 import org.junit.jupiter.api.Test
 import java.util.UUID
 

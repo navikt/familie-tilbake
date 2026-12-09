@@ -23,7 +23,7 @@ import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.Kravstatuskode
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
@@ -272,13 +272,13 @@ fun iverksettelse(): IverksettelseHendelse {
     )
 }
 
-fun journalføring(brevId: UUID, fagsakId: String): JournalføringHendelse =
-    JournalføringHendelse(
+fun journalføring(brevId: UUID): JournalførBrevHendelse =
+    JournalførBrevHendelse(
+        behandlingId = UUID.randomUUID(),
         brevId = brevId,
         journalpostId = "123",
         dokumentInfoId = "321",
-        behandlingId = UUID.randomUUID(),
-        fagsakId = fagsakId,
+        brevtype = Brevtype.VEDTAKSBREV,
     )
 
 fun distribusjon(brevId: UUID, brevtype: Brevtype = Brevtype.VEDTAKSBREV): DistribuerJournalpostHendelse = DistribuerJournalpostHendelse(

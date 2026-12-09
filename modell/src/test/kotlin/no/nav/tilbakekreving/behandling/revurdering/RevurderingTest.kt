@@ -32,7 +32,7 @@ import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.Kravstatuskode
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
@@ -45,6 +45,7 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.TilbakekrevingRevurderin
 import no.nav.tilbakekreving.kontrakter.frontend.models.UtenKlageDto
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
+import no.nav.tilbakekreving.lesContext
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
@@ -206,12 +207,12 @@ class RevurderingTest {
 
         val brevId = tilbakekreving.brevHistorikk.sisteAv<Vedtaksbrev>()!!.id
         tilbakekreving.håndter(
-            JournalføringHendelse(
-                brevId = brevId,
+            JournalførBrevHendelse(
                 behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = brevId,
                 journalpostId = "",
-                fagsakId = "",
                 dokumentInfoId = "",
+                brevtype = Brevtype.VEDTAKSBREV,
             ),
             saksbehandlerContext,
         )
@@ -360,13 +361,13 @@ class RevurderingTest {
             context,
         )
 
-        val info = tilbakekreving.hentVedtaksbrevInfo(tilbakekreving.nåværendeBehandlingId())
-        info.perioder.shouldBeNull()
-        info.bunntekster shouldBe Bunntekst.REVURDERING_STANDARD_BUNNTEKSTER
-        info.tittelForHovedavsnitt shouldBe "Vedtak om revurdering av tilbakekreving barnetrygd"
-        info.beregningsresultat.shouldBeNull()
-        info.hjemlerForTilbakekreving.shouldBeNull()
-        info.beregnerSkatt shouldBe false
+        val brev = tilbakekreving.hentVedtaksbrev(tilbakekreving.nåværendeBehandlingId(), lesContext())
+        brev.data.perioder.shouldBeNull()
+        brev.data.bunntekster shouldBe Bunntekst.REVURDERING_STANDARD_BUNNTEKSTER
+        brev.data.tittelForHovedavsnitt shouldBe "Vedtak om revurdering av tilbakekreving barnetrygd"
+        brev.data.beregningsresultat.shouldBeNull()
+        brev.data.hjemlerForTilbakekreving.shouldBeNull()
+        brev.data.beregnerSkatt shouldBe false
     }
 
     @Test
@@ -374,13 +375,13 @@ class RevurderingTest {
         val context = saksbehandlerContext(features = features)
         val tilbakekreving = tilbakekrevingTilAvsluttet(opprettTilbakekrevingHendelse(), context)
 
-        val info = tilbakekreving.hentVedtaksbrevInfo(tilbakekreving.nåværendeBehandlingId())
-        info.perioder.shouldNotBeEmpty()
-        info.bunntekster shouldContain Bunntekst.SKATT
-        info.tittelForHovedavsnitt shouldBe "Du må betale tilbake barnetrygd"
-        info.beregningsresultat.shouldNotBeEmpty()
-        info.hjemlerForTilbakekreving.shouldNotBeEmpty()
-        info.beregnerSkatt shouldBe true
+        val brev = tilbakekreving.hentVedtaksbrev(tilbakekreving.nåværendeBehandlingId(), lesContext())
+        brev.data.perioder.shouldNotBeEmpty()
+        brev.data.bunntekster shouldContain Bunntekst.SKATT
+        brev.data.tittelForHovedavsnitt shouldBe "Du må betale tilbake barnetrygd"
+        brev.data.beregningsresultat.shouldNotBeEmpty()
+        brev.data.hjemlerForTilbakekreving.shouldNotBeEmpty()
+        brev.data.beregnerSkatt shouldBe true
     }
 
     @Test

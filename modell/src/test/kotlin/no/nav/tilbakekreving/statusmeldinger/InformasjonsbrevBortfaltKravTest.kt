@@ -18,8 +18,8 @@ import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behandling.medBigQuery
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
-import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.bortfaltStatusmelding
+import no.nav.tilbakekreving.breeeev.InfobrevData
 import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Informasjonsbrev
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
@@ -29,7 +29,7 @@ import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
-import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
@@ -70,21 +70,22 @@ class InformasjonsbrevBortfaltKravTest {
         informasjonsbrev.journalpostId.shouldBeNull()
         informasjonsbrev.sendtTid shouldBe 2.juni(2026)
 
-        oppsamler.behovListe.filterIsInstance<InfobrevJournalføringBehov>().forSingle { behov ->
+        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).forSingle { behov ->
+            val data = behov.brev.data as InfobrevData
             behov.brevId shouldBe informasjonsbrev.id
             behov.behandlingId shouldBe tilbakekreving.nåværendeBehandlingId()
-            behov.ytelse shouldBe Ytelse.Barnetrygd
-            behov.fagsakId shouldBe tilbakekreving.eksternFagsak.eksternId()
+            behov.brev.ytelse shouldBe Ytelse.Barnetrygd
+            behov.brev.fagsakId shouldBe tilbakekreving.eksternFagsak.eksternId()
             behov.journalførendeEnhet shouldBe "0425"
-            behov.infobrevData.tittel shouldBe "Nav har avsluttet saken din om tilbakebetaling"
-            behov.infobrevData.innhold shouldBe listOf(
+            data.tittel shouldBe "Nav har avsluttet saken din om tilbakebetaling"
+            data.innhold shouldBe listOf(
                 "Vi sendte deg et varsel 17. mai 2026 om at du hadde fått for mye utbetalt i barnetrygd. " +
                     "Etter en ny vurdering har vi avsluttet saken din, fordi utbetalingen ikke var feil. Du trenger derfor ikke å betale tilbake beløpet.",
             )
-            behov.infobrevData.underavsnitt.forSingle { it.tittel shouldBe "Har du spørsmål?" }
-            behov.infobrevData.enhetNavn shouldBe "Nav Solør"
-            behov.infobrevData.sendtDato shouldBe 2.juni(2026)
-            behov.infobrevData.tilbakekrevingId shouldBe tilbakekreving.id
+            data.underavsnitt.forSingle { it.tittel shouldBe "Har du spørsmål?" }
+            data.enhetNavn shouldBe "Nav Solør"
+            data.sendtDato shouldBe 2.juni(2026)
+            data.tilbakekrevingId shouldBe tilbakekreving.id
         }
     }
 
@@ -103,7 +104,7 @@ class InformasjonsbrevBortfaltKravTest {
         )
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
-        oppsamler.behovListe.filterIsInstance<InfobrevJournalføringBehov>().shouldBeEmpty()
+        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
     }
 
     @ParameterizedTest
@@ -125,7 +126,7 @@ class InformasjonsbrevBortfaltKravTest {
         )
 
         tilbakekreving.tilstand shouldBe KravgrunnlagBortfalt
-        oppsamler.behovListe.filterIsInstance<InfobrevJournalføringBehov>().shouldBeEmpty()
+        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
     }
 
     @Test
@@ -152,7 +153,13 @@ class InformasjonsbrevBortfaltKravTest {
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
 
         tilbakekreving.håndter(
-            InfobrevJournalføringHendelse(infobrevId = brevId, journalpostId = "infobrev-journalpost", dokumentInfoId = "infobrev-dokument"),
+            JournalførBrevHendelse(
+                behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = brevId,
+                journalpostId = "infobrev-journalpost",
+                dokumentInfoId = "infobrev-dokument",
+                brevtype = Brevtype.INFORMASJONSBREV,
+            ),
             systemContext(behovObservatør = oppsamler),
         )
 
@@ -176,7 +183,16 @@ class InformasjonsbrevBortfaltKravTest {
         val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
         tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()))
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
-        tilbakekreving.håndter(InfobrevJournalføringHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext())
+        tilbakekreving.håndter(
+            JournalførBrevHendelse(
+                behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = brevId,
+                journalpostId = "infobrev-journalpost",
+                dokumentInfoId = "infobrev-dokument",
+                brevtype = Brevtype.INFORMASJONSBREV,
+            ),
+            systemContext(),
+        )
         tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext())
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
 
@@ -197,7 +213,16 @@ class InformasjonsbrevBortfaltKravTest {
         val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
         tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()).medBigQuery(bigQuery))
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
-        tilbakekreving.håndter(InfobrevJournalføringHendelse(brevId, "infobrev-journalpost", "infobrev-dokument"), systemContext().medBigQuery(bigQuery))
+        tilbakekreving.håndter(
+            JournalførBrevHendelse(
+                behandlingId = tilbakekreving.nåværendeBehandlingId(),
+                brevId = brevId,
+                journalpostId = "infobrev-journalpost",
+                dokumentInfoId = "infobrev-dokument",
+                brevtype = Brevtype.INFORMASJONSBREV,
+            ),
+            systemContext().medBigQuery(bigQuery),
+        )
         tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext().medBigQuery(bigQuery))
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak

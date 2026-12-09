@@ -8,8 +8,6 @@ import no.nav.tilbakekreving.SideeffektContext
 import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.UtenforScope
 import no.nav.tilbakekreving.aktør.Aktør
-import no.nav.tilbakekreving.aktør.Bruker
-import no.nav.tilbakekreving.aktør.Brukerinfo
 import no.nav.tilbakekreving.api.v1.dto.BehandlerRolle
 import no.nav.tilbakekreving.api.v1.dto.BehandlingDto
 import no.nav.tilbakekreving.api.v1.dto.BehandlingsoppsummeringDto
@@ -42,10 +40,7 @@ import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
 import no.nav.tilbakekreving.behandlingslogg.LoggInnslag
 import no.nav.tilbakekreving.behandlingslogg.Rolle
 import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
-import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
-import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.beregning.Beregning
 import no.nav.tilbakekreving.beregning.delperiode.Delperiode
 import no.nav.tilbakekreving.breeeev.BegrunnetPeriode
@@ -62,9 +57,7 @@ import no.nav.tilbakekreving.breeeev.standardtekster.bortfaltKravgrunnlag.KravBo
 import no.nav.tilbakekreving.brev.BrevHistorikk
 import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Varselbrev
-import no.nav.tilbakekreving.brev.VarselbrevInfo
 import no.nav.tilbakekreving.brev.Vedtaksbrev
-import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.endring.EndringObservatør
 import no.nav.tilbakekreving.endring.VurdertUtbetaling
@@ -221,7 +214,7 @@ class Behandling internal constructor(
         )
     }
 
-    private fun sporingsinformasjon(): Sporing {
+    internal fun sporingsinformasjon(): Sporing {
         return Sporing(eksternFagsakRevurdering.entry.eksternId, id.toString())
     }
 
@@ -268,25 +261,6 @@ class Behandling internal constructor(
         return lagBeregning().oppsummer().tilFrontendDto()
     }
 
-    internal fun trengerVarselbrevJournalføring(
-        sideeffektContext: SideeffektContext,
-        eksternFagsak: EksternFagsak,
-        brukerinfo: Brukerinfo,
-        varselbrevInfo: VarselbrevInfo,
-        tilbakekrevingId: String,
-    ) {
-        sideeffektContext.behovObservatør.håndter(
-            VarselbrevJournalføringBehov(
-                brukerinfo = brukerinfo,
-                behandlingId = id,
-                info = varselbrevInfo,
-                ytelse = eksternFagsak.ytelse,
-                gjelderDødsfall = brukerinfo.dødsdato != null,
-                tilbakekrevingId = tilbakekrevingId,
-            ),
-        )
-    }
-
     internal fun trengerIverksettelse(
         sideeffektContext: SideeffektContext,
         ytelse: Ytelse,
@@ -309,100 +283,38 @@ class Behandling internal constructor(
         )
     }
 
-    internal fun trengerVedtaksbrevJournalføring(
-        sideeffektContext: SideeffektContext,
-        brevId: UUID,
+    internal fun journalførendeEnhet(): String {
+        return requireNotNull(enhet) { "Behandlende enhet kreves for journalføring." }.kode
+    }
+
+    internal fun lagVedtaksbrevInfo(
+        behandlerIForhåndsvisning: Behandler?,
         ytelse: Ytelse,
-        bruker: Bruker,
-        fagsakId: String,
         tilbakekrevingId: String,
-    ) {
-        when {
-            erRevurdering() -> trengerVedtaksbrevJournalføringForRevurdering(sideeffektContext, brevId, ytelse, bruker, fagsakId, tilbakekrevingId)
-            else -> trengerFørstegangVedtaksbrevJournalføring(sideeffektContext, brevId, ytelse, bruker, fagsakId, tilbakekrevingId)
+    ): VedtaksbrevInfo {
+        val beslutter = fatteVedtakSteg.ansvarligBeslutter ?: behandlerIForhåndsvisning!!
+        return when {
+            erRevurdering() -> hentVedtaksbrevInfoForRevurdering(ytelse, tilbakekrevingId, beslutter)
+            else -> hentFørstegangVedtaksbrevInfo(ytelse, tilbakekrevingId, lagBeregning(), beslutter)
         }
     }
 
-    internal fun trengerFørstegangVedtaksbrevJournalføring(
-        sideeffektContext: SideeffektContext,
-        brevId: UUID,
+    internal fun lagInfobrevData(
         ytelse: Ytelse,
-        bruker: Bruker,
-        fagsakId: String,
-        tilbakekrevingId: String,
-    ) {
-        sideeffektContext.behovObservatør.håndter(
-            VedtaksbrevJournalføringBehov(
-                brevId = brevId,
-                behandlingId = id,
-                ytelse = ytelse,
-                bruker = bruker.hentBrukerinfo(),
-                fagsakId = fagsakId,
-                journalførendeEnhet = enhet!!.kode,
-                vedtaksbrevInfo = hentVedtaksbrevInfo(bruker, ytelse, tilbakekrevingId),
-                tittel = when (hentVedtaksresultat(sideeffektContext.klokke)!!) {
-                    Vedtaksresultat.INGEN_TILBAKEBETALING -> "Vedtak ingen tilbakebetaling "
-                    else -> "Vedtak tilbakebetaling "
-                },
-                beslutter = fatteVedtakSteg.ansvarligBeslutter!!,
-            ),
-        )
-    }
-
-    internal fun trengerVedtaksbrevJournalføringForRevurdering(
-        sideeffektContext: SideeffektContext,
-        brevId: UUID,
-        ytelse: Ytelse,
-        bruker: Bruker,
-        fagsakId: String,
-        tilbakekrevingId: String,
-    ) {
-        sideeffektContext.behovObservatør.håndter(
-            VedtaksbrevJournalføringBehov(
-                brevId = brevId,
-                behandlingId = id,
-                ytelse = ytelse,
-                bruker = bruker.hentBrukerinfo(),
-                fagsakId = fagsakId,
-                journalførendeEnhet = enhet!!.kode,
-                vedtaksbrevInfo = hentVedtaksbrevInfoForRevurdering(bruker, ytelse, tilbakekrevingId),
-                tittel = "Vedtak om revurdering av tilbakekreving ",
-                beslutter = fatteVedtakSteg.ansvarligBeslutter!!,
-            ),
-        )
-    }
-
-    internal fun trengerInfobrevJournalføring(
-        sideeffektContext: SideeffektContext,
-        brevId: UUID,
-        ytelse: Ytelse,
-        bruker: Bruker,
-        fagsakId: String,
         tilbakekrevingId: String,
         varsletDato: LocalDate,
         sendtDato: LocalDate,
-    ) {
+    ): InfobrevData {
         val enhet = requireNotNull(enhet) { "Behandlende enhet kreves for journalføring av informasjonsbrev." }
-        sideeffektContext.behovObservatør.håndter(
-            InfobrevJournalføringBehov(
-                brevId = brevId,
-                behandlingId = id,
-                ytelse = ytelse,
-                bruker = bruker.hentBrukerinfo(),
-                fagsakId = fagsakId,
-                journalførendeEnhet = enhet.kode,
-                infobrevData = InfobrevData(
-                    brukerdata = bruker.brevmeta(),
-                    tittel = KravBortfaltTekster.INNLEDNING.tittel,
-                    innhold = KravBortfaltTekster.INNLEDNING.avsnitt(ytelse, varsletDato).toList(),
-                    underavsnitt = KravBortfaltTekster.STANDARD_BUNNTEKSTER.map {
-                        Infobrevavsnitt(tittel = it.tittel, avsnitt = it.avsnitt(ytelse, varsletDato).toList())
-                    },
-                    enhetNavn = enhet.navn,
-                    sendtDato = sendtDato,
-                    tilbakekrevingId = tilbakekrevingId,
-                ),
-            ),
+        return InfobrevData(
+            tittel = KravBortfaltTekster.INNLEDNING.tittel,
+            innhold = KravBortfaltTekster.INNLEDNING.avsnitt(ytelse, varsletDato).toList(),
+            underavsnitt = KravBortfaltTekster.STANDARD_BUNNTEKSTER.map {
+                Infobrevavsnitt(tittel = it.tittel, avsnitt = it.avsnitt(ytelse, varsletDato).toList())
+            },
+            enhetNavn = enhet.navn,
+            sendtDato = sendtDato,
+            tilbakekrevingId = tilbakekrevingId,
         )
     }
 
@@ -581,7 +493,6 @@ class Behandling internal constructor(
     }
 
     internal fun hentForhåndsvarselinfo(): Forhåndsvarselinfo = Forhåndsvarselinfo(
-        behandlendeEnhet = enhet,
         ansvarligSaksbehandler = ansvarligSaksbehandler,
         beløp = totaltFeilutbetaltBeløp().toLong(),
         feilutbetaltePerioder = listOf(fullstendigPeriode()),
@@ -965,20 +876,21 @@ class Behandling internal constructor(
         forhåndsvarsel.lagreOpprinneligFrist(fristForUttalelse)
     }
 
-    internal fun hentVedtaksbrevInfo(bruker: Bruker, ytelse: Ytelse, tilbakekrevingId: String): VedtaksbrevInfo {
-        return when {
-            erRevurdering() -> hentVedtaksbrevInfoForRevurdering(bruker, ytelse, tilbakekrevingId)
-            else -> hentFørstegangVedtaksbrevInfo(bruker, ytelse, tilbakekrevingId)
-        }
-    }
-
-    internal fun hentFørstegangVedtaksbrevInfo(bruker: Bruker, ytelse: Ytelse, tilbakekrevingId: String): VedtaksbrevInfo {
-        val resultat = lagBeregning().oppsummer()
+    internal fun hentFørstegangVedtaksbrevInfo(
+        ytelse: Ytelse,
+        tilbakekrevingId: String,
+        beregning: Beregning,
+        beslutter: Behandler,
+    ): VedtaksbrevInfo {
+        val resultat = beregning.oppsummer()
         val ytelseDto = ytelse.brevmeta()
         return VedtaksbrevInfo(
-            brukerdata = bruker.brevmeta(),
+            tittel = when (beregning.vedtaksresultat()) {
+                Vedtaksresultat.INGEN_TILBAKEBETALING -> "Vedtak ingen tilbakebetaling "
+                else -> "Vedtak tilbakebetaling "
+            },
+            beslutter = beslutter,
             ytelse = ytelseDto,
-            signatur = brevSignatur(),
             perioder = vurdertePerioderForBrev(),
             bunntekster = Bunntekst.finnTekster(lagBeregning().oppsummer(), ytelse),
             tittelForHovedavsnitt = when {
@@ -996,12 +908,12 @@ class Behandling internal constructor(
         )
     }
 
-    internal fun hentVedtaksbrevInfoForRevurdering(bruker: Bruker, ytelse: Ytelse, tilbakekrevingId: String): VedtaksbrevInfo {
+    internal fun hentVedtaksbrevInfoForRevurdering(ytelse: Ytelse, tilbakekrevingId: String, beslutter: Behandler): VedtaksbrevInfo {
         val ytelseDto = ytelse.brevmeta()
         return VedtaksbrevInfo(
-            brukerdata = bruker.brevmeta(),
+            tittel = "Vedtak om revurdering av tilbakekreving ",
+            beslutter = beslutter,
             ytelse = ytelseDto,
-            signatur = brevSignatur(),
             perioder = null,
             bunntekster = Bunntekst.REVURDERING_STANDARD_BUNNTEKSTER,
             tittelForHovedavsnitt = "Vedtak om revurdering av tilbakekreving ${ytelseDto.ubestemtEntall}",

@@ -5,11 +5,9 @@ import no.nav.tilbakekreving.behov.BehovObservatør
 import no.nav.tilbakekreving.behov.BrukerinfoBehov
 import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.FagsysteminfoBehov
-import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
+import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
-import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 
 class Observatør() : BehovObservatør {
     private val behovListe = mutableListOf<Behov>()
@@ -25,12 +23,6 @@ class Observatør() : BehovObservatør {
     }
 
     override fun håndter(
-        behov: VarselbrevJournalføringBehov,
-    ) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(
         behov: BrukerinfoBehov,
     ) {
         behovListe.add(behov)
@@ -40,15 +32,11 @@ class Observatør() : BehovObservatør {
         behovListe.add(behov)
     }
 
-    override fun håndter(behov: VedtaksbrevJournalføringBehov) {
+    override fun håndter(behov: JournalførBrevBehov<*>) {
         behovListe.add(behov)
     }
 
     override fun håndter(behov: DistribuerJournalpostBehov) {
-        behovListe.add(behov)
-    }
-
-    override fun håndter(behov: InfobrevJournalføringBehov) {
         behovListe.add(behov)
     }
 

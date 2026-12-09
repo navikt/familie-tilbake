@@ -10,25 +10,18 @@ import no.nav.tilbakekreving.behov.Behov
 import no.nav.tilbakekreving.behov.BrukerinfoBehov
 import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.FagsysteminfoBehov
-import no.nav.tilbakekreving.behov.InfobrevJournalføringBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
+import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.KorrigertKravgrunnlagBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
-import no.nav.tilbakekreving.behov.VarselbrevJournalføringBehov
-import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
 import no.nav.tilbakekreving.brev.DistribusjonService
-import no.nav.tilbakekreving.brev.informasjonsbrev.InformasjonsbrevService
-import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
-import no.nav.tilbakekreving.brev.vedtaksbrev.NyVedtaksbrevService
-import no.nav.tilbakekreving.config.FeatureService
+import no.nav.tilbakekreving.brev.JournalførBrevService
 import no.nav.tilbakekreving.hendelse.BrukerinfoHendelse
 import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
-import no.nav.tilbakekreving.hendelse.InfobrevJournalføringHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalføringHendelse
+import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
-import no.nav.tilbakekreving.hendelse.VarselbrevJournalføringHendelse
 import no.nav.tilbakekreving.integrasjoner.oppdrag.OppdragRestClient
 import no.nav.tilbakekreving.integrasjoner.oppdrag.kontrakter.KodeAksjonDto
 import no.nav.tilbakekreving.kontrakter.bruker.Kjønn
@@ -42,10 +35,7 @@ class BehovMediator(
     private val iverksettService: IverksettService,
     private val kafkaProducer: KafkaProducer,
     private val distribusjonService: DistribusjonService,
-    private val forhåndsvarselService: ForhåndsvarselService,
-    private val vedtaksbrevService: NyVedtaksbrevService,
-    private val informasjonsbrevService: InformasjonsbrevService,
-    private val featureService: FeatureService,
+    private val journalførBrevService: JournalførBrevService,
     private val oppdragRestClient: OppdragRestClient,
 ) {
     fun håndterBehov(
@@ -72,38 +62,6 @@ class BehovMediator(
                             PdlKjønnType.UKJENT -> Kjønn.UKJENT
                         },
                         dødsdato = personinfo.dødsdato,
-                    ),
-                    sideeffektContext,
-                )
-            }
-
-            is VarselbrevJournalføringBehov -> {
-                val journalpostResponse = forhåndsvarselService.journalførVarselbrev(
-                    varselbrevBehov = behov,
-                    logContext = logContext,
-                    features = featureService.modellFeatures,
-                )
-                if (journalpostResponse.journalpostId == null) {
-                    throw Feil(
-                        message = "journalførin av varselbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpostResponse.melding}",
-                        frontendFeilmelding = "journalførin av varselbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpostResponse.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
-                    )
-                }
-
-                if (journalpostResponse.dokumenter.isNullOrEmpty()) {
-                    throw Feil(
-                        message = "Response fra journalføring av varselbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpostResponse.melding}",
-                        frontendFeilmelding = "Response fra journalføring av varselbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpostResponse.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
-                    )
-                }
-
-                tilbakekreving.håndter(
-                    VarselbrevJournalføringHendelse(
-                        varselbrevId = behov.info.id,
-                        journalpostId = journalpostResponse.journalpostId,
-                        dokumentInfoId = journalpostResponse.dokumenter[0].dokumentInfoId!!,
                     ),
                     sideeffektContext,
                 )
@@ -137,62 +95,36 @@ class BehovMediator(
                 )
             }
 
-            is VedtaksbrevJournalføringBehov -> {
-                val journalpost = vedtaksbrevService.journalførVedtaksbrev(behov)
+            is JournalførBrevBehov<*> -> {
+                val journalpost = journalførBrevService.journalfør(behov)
                 if (journalpost.journalpostId == null) {
                     throw Feil(
-                        message = "journalføring av vedtaksbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
-                        frontendFeilmelding = "journalføring av vedtaksbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
+                        message = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
+                        frontendFeilmelding = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
                         logContext = SecureLog.Context.fra(tilbakekreving),
                     )
                 }
                 if (journalpost.dokumenter.isNullOrEmpty()) {
                     throw Feil(
-                        message = "Response fra journalføring av vedtaksbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
-                        frontendFeilmelding = "Response fra journalføring av vedtaksbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
+                        message = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
+                        frontendFeilmelding = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
                         logContext = SecureLog.Context.fra(tilbakekreving),
                     )
                 }
 
                 tilbakekreving.håndter(
-                    JournalføringHendelse(
-                        brevId = behov.brevId,
+                    JournalførBrevHendelse(
                         behandlingId = behov.behandlingId,
+                        brevId = behov.brevId,
                         journalpostId = journalpost.journalpostId,
-                        fagsakId = behov.fagsakId,
                         dokumentInfoId = journalpost.dokumenter[0].dokumentInfoId!!,
+                        brevtype = behov.brevtype,
                     ),
                     sideeffektContext,
                 )
             }
 
             is KorrigertKravgrunnlagBehov -> korrigerKravgrunnlag(behov, tilbakekreving, sideeffektContext)
-            is InfobrevJournalføringBehov -> {
-                val journalpost = informasjonsbrevService.journalførInformasjonsbrev(behov)
-                if (journalpost.journalpostId == null) {
-                    throw Feil(
-                        message = "journalføring av informasjonsbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
-                        frontendFeilmelding = "journalføring av informasjonsbrev til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
-                    )
-                }
-                if (journalpost.dokumenter.isNullOrEmpty()) {
-                    throw Feil(
-                        message = "Response fra journalføring av informasjonsbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
-                        frontendFeilmelding = "Response fra journalføring av informasjonsbrev til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
-                    )
-                }
-
-                tilbakekreving.håndter(
-                    InfobrevJournalføringHendelse(
-                        infobrevId = behov.brevId,
-                        journalpostId = journalpost.journalpostId,
-                        dokumentInfoId = journalpost.dokumenter[0].dokumentInfoId!!,
-                    ),
-                    sideeffektContext,
-                )
-            }
 
             is DistribuerJournalpostBehov -> {
                 distribusjonService.distribuerJournalpost(behov, logContext)

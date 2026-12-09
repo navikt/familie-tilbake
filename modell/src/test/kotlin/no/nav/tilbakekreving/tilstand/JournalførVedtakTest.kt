@@ -8,10 +8,12 @@ import no.nav.tilbakekreving.behandling.TilbakekrevingRevurderingsårsak
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.VedtaksbrevJournalføringBehov
+import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.beslutterContext
+import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT_REVURDERING
+import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.distribusjon
@@ -52,7 +54,7 @@ class JournalførVedtakTest {
         val brev = tilbakekreving.brevHistorikk.nåværende().entry
         brev.shouldBe(
             Vedtaksbrev(
-                id = oppsamler.behovListe.filterIsInstance<VedtaksbrevJournalføringBehov>().first().brevId,
+                id = oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).first().brevId,
                 journalpostId = null,
                 dokumentInfoId = null,
                 sendtTid = LocalDate.now(),
@@ -60,7 +62,7 @@ class JournalførVedtakTest {
                 vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG,
             ),
         )
-        brev.id shouldBe oppsamler.behovListe.filterIsInstance<VedtaksbrevJournalføringBehov>().first().brevId
+        brev.id shouldBe oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).first().brevId
         brev.journalpostId shouldBe null
         tilbakekreving.tilstand shouldBe JournalførVedtak
     }
@@ -76,7 +78,7 @@ class JournalførVedtakTest {
         )
 
         tilbakekreving.håndter(Påminnelse(LocalDateTime.now()), systemContext(behovObservatør = oppsamler))
-        val vedtaksbrevBehov = oppsamler.behovListe.filterIsInstance<VedtaksbrevJournalføringBehov>()
+        val vedtaksbrevBehov = oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV)
 
         vedtaksbrevBehov.shouldHaveSize(2)
         vedtaksbrevBehov.map { it.brevId }.distinct().shouldHaveSize(1)
@@ -95,11 +97,8 @@ class JournalførVedtakTest {
             ),
             systemContext(behovObservatør = oppsamler),
         )
-        val brevId = (oppsamler.behovListe.last() as VedtaksbrevJournalføringBehov).brevId
-        tilbakekreving.håndter(
-            journalføring(brevId, tilbakekreving.eksternFagsak.eksternId()),
-            systemContext(),
-        )
+        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
+        tilbakekreving.håndter(journalføring(brevId), systemContext())
         tilbakekreving.tilstand shouldBe DistribuerVedtak
     }
 
@@ -113,10 +112,10 @@ class JournalførVedtakTest {
             systemContext(behovObservatør = oppsamler),
         )
 
-        val behov = oppsamler.behovListe.filterIsInstance<VedtaksbrevJournalføringBehov>().shouldHaveSize(1).first()
-        behov.tittel shouldBe "Vedtak tilbakebetaling "
-        behov.vedtaksbrevInfo.tittelForHovedavsnitt shouldBe "Du må betale tilbake barnetrygd"
-        behov.vedtaksbrevInfo.forklaringstekst shouldBe HOVEDAVSNITT
+        val data = oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).shouldHaveSize(1).first().brev.data as VedtaksbrevInfo
+        data.tittel shouldBe "Vedtak tilbakebetaling "
+        data.tittelForHovedavsnitt shouldBe "Du må betale tilbake barnetrygd"
+        data.forklaringstekst shouldBe HOVEDAVSNITT
     }
 
     @Test
@@ -130,11 +129,8 @@ class JournalførVedtakTest {
             systemContext(behovObservatør = oppsamler),
         )
 
-        val brevId = (oppsamler.behovListe.last() as VedtaksbrevJournalføringBehov).brevId
-        tilbakekreving.håndter(
-            journalføring(brevId, tilbakekreving.eksternFagsak.eksternId()),
-            systemContext(),
-        )
+        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
+        tilbakekreving.håndter(journalføring(brevId), systemContext())
         tilbakekreving.håndter(
             distribusjon(brevId = brevId),
             systemContext(),
@@ -167,10 +163,10 @@ class JournalførVedtakTest {
             systemContext(behovObservatør = oppsamler),
         )
 
-        val behov = oppsamler.behovListe.filterIsInstance<VedtaksbrevJournalføringBehov>().last()
-        behov.tittel shouldBe "Vedtak om revurdering av tilbakekreving "
-        behov.vedtaksbrevInfo.tittelForHovedavsnitt shouldBe "Vedtak om revurdering av tilbakekreving barnetrygd"
-        behov.vedtaksbrevInfo.forklaringstekst shouldBe HOVEDAVSNITT_REVURDERING
+        val data = oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).last().brev.data as VedtaksbrevInfo
+        data.tittel shouldBe "Vedtak om revurdering av tilbakekreving "
+        data.tittelForHovedavsnitt shouldBe "Vedtak om revurdering av tilbakekreving barnetrygd"
+        data.forklaringstekst shouldBe HOVEDAVSNITT_REVURDERING
     }
 
     private fun tilbakekrevingKlarTilJournalføring(

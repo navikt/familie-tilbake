@@ -1,6 +1,6 @@
 package no.nav.tilbakekreving.integrasjoner.dokarkiv.domain
 
-import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.pdf.DokumentKlasse
+import no.nav.tilbakekreving.kontrakter.brev.DokumentKlasse
 
 class ArkivDokument(
     val tittel: String?,

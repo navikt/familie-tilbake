@@ -1,6 +1,5 @@
 package no.nav.tilbakekreving.behandling
 
-import no.nav.tilbakekreving.behandling.Enhet.Companion.enhetNavn
 import no.nav.tilbakekreving.entities.EnhetEntity
 
 class Enhet(
