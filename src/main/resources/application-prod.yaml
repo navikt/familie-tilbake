@@ -64,6 +64,7 @@ tilbakekreving:
     ny-modell:
       EndretKravgrunnlagVisning: true
       Brevutsending: true
+      Revurdering: true
   tilgangsmaskinen:
     scope: api://prod-gcp.tilgangsmaskin.populasjonstilgangskontroll/.default
   tilgangsstyring:
