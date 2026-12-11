@@ -231,6 +231,7 @@ class InformasjonsbrevBortfaltKravTest {
         }
         bigQuery.behandlinger.last().should {
             it.tilstand shouldBe TilbakekrevingTilstand.AVSLUTTET_UTEN_VEDTAK
+            it.status shouldBe "AVSLUTTET_KRAVGRUNNLAG_BORTFALT"
         }
     }
 

@@ -65,6 +65,13 @@ enum class BehandlingsstatusModell(
         override fun forenkletStatus(ytelse: Ytelse, features: FeatureToggles): ForenkletBehandlingsstatus {
             return ForenkletBehandlingsstatus.AVSLUTTET
         }
+    },
+    AVSLUTTET_KRAVGRUNNLAG_BORTFALT(
+        gammelFrontendDTO = Behandlingsstatus.AVSLUTTET_KRAVGRUNNLAG_BORTFALT,
+    ) {
+        override fun forenkletStatus(ytelse: Ytelse, features: FeatureToggles): ForenkletBehandlingsstatus {
+            return ForenkletBehandlingsstatus.AVSLUTTET
+        }
     }, ;
 
     abstract fun forenkletStatus(ytelse: Ytelse, features: FeatureToggles): ForenkletBehandlingsstatus

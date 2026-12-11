@@ -4,6 +4,7 @@ enum class Behandlingsstatus(
     val kode: String,
 ) {
     AVSLUTTET("AVSLU"),
+    AVSLUTTET_KRAVGRUNNLAG_BORTFALT("AVKB"),
     FATTER_VEDTAK("FVED"),
     IVERKSETTER_VEDTAK("IVED"),
     OPPRETTET("OPPRE"),

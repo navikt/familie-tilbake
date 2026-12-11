@@ -244,7 +244,7 @@ object BehandlingMapper {
                 no.nav.tilbakekreving.kontrakter.Behandlingsstatus.OPPRETTET
             }
 
-            Behandlingsstatus.DISTRIUBER_VEDTAK,
+            Behandlingsstatus.DISTRIUBER_VEDTAK, Behandlingsstatus.AVSLUTTET_KRAVGRUNNLAG_BORTFALT,
             -> {
                 throw IllegalArgumentException("${behandling.status} er til ny modell!")
             }

@@ -14,7 +14,7 @@ object AvsluttetUtenVedtak : Tilstand {
     override val tidTilPåminnelse: Duration? = null
     override val tilbakekrevingTilstand: TilbakekrevingTilstand = TilbakekrevingTilstand.AVSLUTTET_UTEN_VEDTAK
 
-    override fun behandlingsstatus(behandling: Behandling, klokke: Klokke): BehandlingsstatusModell = BehandlingsstatusModell.AVSLUTTET
+    override fun behandlingsstatus(behandling: Behandling, klokke: Klokke): BehandlingsstatusModell = BehandlingsstatusModell.AVSLUTTET_KRAVGRUNNLAG_BORTFALT
 
     override fun entering(tilbakekreving: Tilbakekreving, sideeffektContext: SideeffektContext) {
         tilbakekreving.loggAvsluttning(sideeffektContext, Behandlingsloggstype.SAK_AVSLUTTET_KRAVGRUNNLAG_BORTFALT)
