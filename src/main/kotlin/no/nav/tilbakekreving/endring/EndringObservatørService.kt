@@ -70,7 +70,10 @@ class EndringObservatørService(
                 behandlingUuid = behandlingId,
                 referertFagsaksbehandling = eksternBehandlingId,
                 behandlingstype = behandlingstype,
-                behandlingsstatus = behandlingstatus,
+                behandlingsstatus = when (behandlingstatus) {
+                    Behandlingsstatus.AVSLUTTET_KRAVGRUNNLAG_BORTFALT -> Behandlingsstatus.AVSLUTTET
+                    else -> behandlingstatus
+                },
                 behandlingsresultat = when (vedtaksresultat) {
                     Vedtaksresultat.FULL_TILBAKEBETALING -> Behandlingsresultatstype.FULL_TILBAKEBETALING
                     Vedtaksresultat.DELVIS_TILBAKEBETALING -> Behandlingsresultatstype.DELVIS_TILBAKEBETALING

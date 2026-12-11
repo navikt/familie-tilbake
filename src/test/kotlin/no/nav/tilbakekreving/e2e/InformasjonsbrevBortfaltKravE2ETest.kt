@@ -14,6 +14,7 @@ import no.nav.tilbakekreving.fagsystem.events.BehandlingEndretEventDto
 import no.nav.tilbakekreving.fagsystem.events.BehandlingsstatusEventDto
 import no.nav.tilbakekreving.integrasjoner.KafkaProducerStub
 import no.nav.tilbakekreving.integrasjoner.KafkaProducerStub.Companion.finnHendelse
+import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.frontend.models.SendForhaandsvarselDto
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
@@ -62,5 +63,6 @@ class InformasjonsbrevBortfaltKravE2ETest : TilbakekrevingE2EBase() {
 
         val behandlingEndret = kafkaProducer.finnHendelse<BehandlingEndretEventDto>(fagsystemId).lastOrNull().shouldNotBeNull()
         behandlingEndret.tilbakekreving.behandlingsstatus shouldBe BehandlingsstatusEventDto.AVSLUTTET
+        kafkaProducer.finnSaksdata(behandlingId).last().behandlingsstatus shouldBe Behandlingsstatus.AVSLUTTET
     }
 }
