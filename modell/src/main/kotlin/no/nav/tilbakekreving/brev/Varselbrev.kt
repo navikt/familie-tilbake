@@ -11,11 +11,13 @@ import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.VarselbrevEntity
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.historikk.HistorikkReferanse
+import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
 import no.nav.tilbakekreving.kontrakter.frontend.models.ForhaandsvarselInfoDto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Period
 import java.util.UUID
+import kotlin.String
 
 data class Varselbrev(
     override val id: UUID,
@@ -96,14 +98,18 @@ data class Varselbrev(
     fun tilVarselbrevInfo(
         forhåndsvarselinfo: Forhåndsvarselinfo,
         eksternFagsak: EksternFagsak,
+        tilbakekrevingId: String,
     ) = VarselbrevInfo(
         id = id,
-        tittel = "Nav vurderer om du må betale tilbake ${eksternFagsak.ytelse.brevmeta().ubestemtEntall}",
+        tittel = "Varsel om tilbakebetaling av feilutbetalt ${eksternFagsak.ytelse.hentYtelsesnavn(Språkkode.NB)}",
+        tittelForHovedavsnitt = "Nav vurderer om du må betale tilbake ${eksternFagsak.ytelse.brevmeta().ubestemtEntall}",
+        tittelAndreAvsnitt = "Dette er opplysningene som har betydning for vurderingen",
         forhåndsvarselinfo = forhåndsvarselinfo,
-        ytelseType = eksternFagsak.ytelse.tilYtelseDTO(),
+        ytelse = eksternFagsak.ytelse,
         hjemlerForTilbakekreving = eksternFagsak.forhåndsvarselHjemlerForTilbakekreving(),
         varsletDato = sendtTid,
         opprinneligUttalelsesfrist = fristForUttalelse,
         tekstFraSaksbehandler = tekstFraSaksbehandler,
+        tilbakekrevingId = tilbakekrevingId,
     )
 }

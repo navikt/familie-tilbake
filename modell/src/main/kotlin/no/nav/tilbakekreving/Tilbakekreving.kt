@@ -396,6 +396,7 @@ class Tilbakekreving internal constructor(
         val varselbrevInfo = brevHistorikk.sisteAv<Varselbrev>()!!.tilVarselbrevInfo(
             forhåndsvarselinfo = behandling.hentForhåndsvarselinfo(),
             eksternFagsak = eksternFagsak,
+            tilbakekrevingId = id,
         )
         trengerJournalføring(sideeffektContext, varselbrevInfo.id, Brevtype.VARSELBREV, varselbrevInfo)
     }
@@ -652,6 +653,7 @@ class Tilbakekreving internal constructor(
             varselbrev.tilVarselbrevInfo(
                 forhåndsvarselinfo = behandling.hentForhåndsvarselinfo(),
                 eksternFagsak = eksternFagsak,
+                tilbakekrevingId = id,
             ),
         )
     }

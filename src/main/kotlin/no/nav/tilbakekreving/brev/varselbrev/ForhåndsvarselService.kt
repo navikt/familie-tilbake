@@ -208,7 +208,7 @@ class ForhåndsvarselService(
         logContext: SecureLog.Context,
     ): PdfBrevdata {
         val data = brev.data
-        val brevmetadata = hentBrevMetadata(brev)
+        val brevmetadata = hentBrevMetadata(brev, data.tittel)
         val varselbrevsdokument = Varselbrevsdokument(
             brevmetadata = brevmetadata,
             beløp = data.forhåndsvarselinfo.beløp,
@@ -230,11 +230,11 @@ class ForhåndsvarselService(
         )
     }
 
-    private fun hentBrevMetadata(brev: Brevdata<*>): Brevmetadata {
+    private fun hentBrevMetadata(brev: Brevdata<*>, tittel: String): Brevmetadata {
         return Brevmetadata(
             sakspartId = brev.bruker.ident,
             sakspartsnavn = brev.bruker.navn,
-            tittel = hentVarselbrevTittel(brev.ytelse),
+            tittel = tittel,
             mottageradresse = Adresseinfo(brev.bruker.ident, brev.bruker.navn),
             behandlendeEnhetsNavn = brev.signatur.ansvarligEnhet,
             ansvarligSaksbehandler = eksterneDataForBrevService.hentSaksbehandlernavn(brev.signatur.ansvarligSaksbehandlerIdent),
@@ -303,7 +303,7 @@ class ForhåndsvarselService(
             ytelse = ytelse,
         )
         return VarselbrevTekstDto(
-            overskrift = varselbrevInfo.data.tittel,
+            overskrift = varselbrevInfo.data.tittelForHovedavsnitt,
             avsnitter = listOf(SectionDto("", innledning)) +
                 ForhåndsvarselTekster.STANDARD_BUNNTEKSTER.map {
                     SectionDto(it.tittel, it.avsnitt(ytelse).toList())

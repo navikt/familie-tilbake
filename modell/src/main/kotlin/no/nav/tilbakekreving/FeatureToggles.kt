@@ -27,6 +27,7 @@ enum class Toggle(val default: Boolean) {
     EndretKravgrunnlagVisning(default = false),
     KravBortfalt(default = false),
     Revurdering(default = false),
+    NyVarselbrev(default = false),
 }
 
 enum class FagsystemToggle(val default: Boolean)

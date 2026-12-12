@@ -6,6 +6,7 @@ import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Dokument
 import no.nav.familie.tilbake.kontrakter.journalpost.AvsenderMottakerIdType
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.callId
+import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.behov.DokumentBuilder
 import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
@@ -15,6 +16,7 @@ import no.nav.tilbakekreving.breeeev.VarselbrevInfo
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.brev.informasjonsbrev.InformasjonsbrevService
 import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
+import no.nav.tilbakekreving.brev.varselbrev.NyVarselbrevService
 import no.nav.tilbakekreving.brev.vedtaksbrev.NyVedtaksbrevService
 import no.nav.tilbakekreving.config.FeatureService
 import no.nav.tilbakekreving.feil.Sporing
@@ -28,6 +30,7 @@ import java.util.UUID
 class JournalførBrevService(
     private val dokarkivClient: DokarkivClient,
     private val forhåndsvarselService: ForhåndsvarselService,
+    private val nyVarselbrevService: NyVarselbrevService,
     private val vedtaksbrevService: NyVedtaksbrevService,
     private val informasjonsbrevService: InformasjonsbrevService,
     private val features: FeatureService,
@@ -68,7 +71,11 @@ class JournalførBrevService(
     }
 
     override fun byggVarselbrev(brev: Brevdata<VarselbrevInfo>, behandlingId: UUID, sporing: Sporing) =
-        forhåndsvarselService.lagForhåndsvarselDokument(brev, SecureLog.Context.fra(sporing), features.modellFeatures)
+        if (features.modellFeatures[Toggle.NyVarselbrev]) {
+            nyVarselbrevService.lagVarselbrevDokument(brev, behandlingId)
+        } else {
+            forhåndsvarselService.lagForhåndsvarselDokument(brev, SecureLog.Context.fra(sporing), features.modellFeatures)
+        }
 
     override fun byggVedtaksbrev(brev: Brevdata<VedtaksbrevInfo>, behandlingId: UUID, sporing: Sporing) =
         vedtaksbrevService.lagVedtaksbrevDokument(brev, behandlingId)

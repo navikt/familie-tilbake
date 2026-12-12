@@ -11,4 +11,6 @@ object Forklaringstekster {
     const val GOD_TRO_BELØP_I_BEHOLD = "Her viser du til vedtaksbrevet om revurdering, det feilutbetalte beløpet og hva brukeren skal betale tilbake"
     const val GOD_TRO_BELØP_IKKE_I_BEHOLD = "Her viser du til vedtaksbrevet om revurdering, det feilutbetalte beløpet og hvorfor brukeren ikke skal betale tilbake"
     const val GOD_TRO_REDUKSJON = "Forklar innholdet i § 22-15 femte ledd siste setning, og vis til hvilke momenter som legges vekt på i reduksjonsvurderingen. Deretter vurderer du disse opp mot de faktiske forholdene i saken og uttalelsen til bruker."
+    const val VARSELBREV_HOVEDAVSNITT_FORKLARING = "Her viser du til vedtak om endring/revurdering/opphør, størrelsen på det feilutbetalte beløpet og hvilke periode(r) feilutbetalingen gjelder for."
+    const val OPPLYSNINGER_SOM_HAR_BETYDNING = "Her gjør du rede for opplysningene som er avgjørende for vurderingen av om beløpet kan kreves tilbake."
 }

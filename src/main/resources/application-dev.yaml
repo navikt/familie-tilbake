@@ -30,6 +30,7 @@ tilbakekreving:
       KravBortfalt: true
       Revurdering: true
       Brevutsending: true
+      NyVarselbrev: true
   tilgangsstyring:
     grupper:
       ts:
