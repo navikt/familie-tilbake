@@ -27,6 +27,7 @@ import no.nav.tilbakekreving.behov.KorrigertKravgrunnlagBehov
 import no.nav.tilbakekreving.behov.KravgrunnlagForRevurderingBehov
 import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
 import no.nav.tilbakekreving.breeeev.Brevdata
+import no.nav.tilbakekreving.breeeev.VarselbrevInfo
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.mottaker.Brevmottakere
 import no.nav.tilbakekreving.brev.Brev
@@ -35,7 +36,6 @@ import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Informasjonsbrev
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
 import no.nav.tilbakekreving.brev.Varselbrev
-import no.nav.tilbakekreving.brev.VarselbrevInfo
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakBehandlingHistorikk

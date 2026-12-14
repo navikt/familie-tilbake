@@ -1,9 +1,8 @@
-package no.nav.tilbakekreving.brev
+package no.nav.tilbakekreving.breeeev
 
 import no.nav.tilbakekreving.behandling.Forhåndsvarselinfo
 import no.nav.tilbakekreving.behov.DokumentBuilder
 import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
-import no.nav.tilbakekreving.breeeev.Brevdata
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.kontrakter.ytelse.YtelsestypeDTO
@@ -12,6 +11,7 @@ import java.util.UUID
 
 data class VarselbrevInfo(
     val id: UUID,
+    val tittel: String,
     val forhåndsvarselinfo: Forhåndsvarselinfo,
     val ytelseType: YtelsestypeDTO,
     val hjemlerForTilbakekreving: List<HjemmelForTilbakekreving>,

@@ -18,8 +18,8 @@ import no.nav.tilbakekreving.api.v1.dto.BestillBrevDto
 import no.nav.tilbakekreving.behandling.UttalelseInfo
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.breeeev.Brevdata
+import no.nav.tilbakekreving.breeeev.VarselbrevInfo
 import no.nav.tilbakekreving.breeeev.standardtekster.forhåndsvarsel.ForhåndsvarselTekster
-import no.nav.tilbakekreving.brev.VarselbrevInfo
 import no.nav.tilbakekreving.brev.vedtaksbrev.BrevFormatterer
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.feil.ModellFeil
@@ -172,7 +172,7 @@ class ForhåndsvarselService(
                 pdfGenClient.hentPdfForForhåndsvarsel(
                     VarselbrevDataDto(
                         hovedavsnitt = HovedavsnittVarselbrevDto(
-                            tittel = BrevFormatterer.lagForhåndsvarselOverskrift(brev.ytelse),
+                            tittel = brev.data.tittel,
                             innhold = BrevFormatterer.forhåndsvarselInnledning(
                                 beløp = brev.data.forhåndsvarselinfo.beløp.toString(),
                                 periode = brev.data.forhåndsvarselinfo.feilutbetaltePerioder.first(),
@@ -303,7 +303,7 @@ class ForhåndsvarselService(
             ytelse = ytelse,
         )
         return VarselbrevTekstDto(
-            overskrift = BrevFormatterer.lagForhåndsvarselOverskrift(ytelse),
+            overskrift = varselbrevInfo.data.tittel,
             avsnitter = listOf(SectionDto("", innledning)) +
                 ForhåndsvarselTekster.STANDARD_BUNNTEKSTER.map {
                     SectionDto(it.tittel, it.avsnitt(ytelse).toList())

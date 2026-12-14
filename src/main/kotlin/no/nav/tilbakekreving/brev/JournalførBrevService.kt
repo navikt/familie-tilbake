@@ -12,6 +12,7 @@ import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
 import no.nav.tilbakekreving.breeeev.Brevdata
 import no.nav.tilbakekreving.breeeev.InfobrevData
+import no.nav.tilbakekreving.breeeev.VarselbrevInfo
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.brev.informasjonsbrev.InformasjonsbrevService
 import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
