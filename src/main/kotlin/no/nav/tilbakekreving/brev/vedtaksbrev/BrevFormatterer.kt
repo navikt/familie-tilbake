@@ -96,10 +96,6 @@ object BrevFormatterer {
             BeregningsresultatVurderingDto.Foreldet -> "Foreldet"
         }
 
-    fun lagForhåndsvarselOverskrift(ytelse: Ytelse): String {
-        return "Nav vurderer om du må betale tilbake ${ytelse.brevmeta().ubestemtEntall}"
-    }
-
     fun forhåndsvarselInnledning(
         beløp: String,
         periode: Datoperiode,

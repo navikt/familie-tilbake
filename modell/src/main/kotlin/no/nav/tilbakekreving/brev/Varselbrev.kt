@@ -4,6 +4,7 @@ import no.nav.tilbakekreving.FeatureToggles
 import no.nav.tilbakekreving.Klokke
 import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.behandling.Forhåndsvarselinfo
+import no.nav.tilbakekreving.breeeev.VarselbrevInfo
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.entities.BrevEntity
 import no.nav.tilbakekreving.entities.BrevtypeEntity
@@ -97,6 +98,7 @@ data class Varselbrev(
         eksternFagsak: EksternFagsak,
     ) = VarselbrevInfo(
         id = id,
+        tittel = "Nav vurderer om du må betale tilbake ${eksternFagsak.ytelse.brevmeta().ubestemtEntall}",
         forhåndsvarselinfo = forhåndsvarselinfo,
         ytelseType = eksternFagsak.ytelse.tilYtelseDTO(),
         hjemlerForTilbakekreving = eksternFagsak.forhåndsvarselHjemlerForTilbakekreving(),
