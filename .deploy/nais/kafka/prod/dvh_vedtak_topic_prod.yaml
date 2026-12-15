@@ -2,9 +2,9 @@ apiVersion: kafka.nais.io/v1
 kind: Topic
 metadata:
   name: aapen-tbk-datavarehus-vedtak-topic
-  namespace: teamfamilie
+  namespace: tilbake
   labels:
-    team: teamfamilie
+    team: tilbake
 spec:
   pool: nav-prod
   config: # optional; all fields are optional too; defaults shown
@@ -24,6 +24,3 @@ spec:
     - team: ptsak
       application: pt-sak-famtilbake
       access: read
-    - team: teamfamilie
-      application: familie-tilbake-kafka-manager #forvalter
-      access: read   # read

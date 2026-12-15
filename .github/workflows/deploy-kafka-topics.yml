@@ -1,4 +1,4 @@
-name: Deploy familie-tilbake kafka manager og topics
+name: Deploy familie-tilbake kafka topics
 
 on:
   workflow_dispatch:
@@ -12,30 +12,18 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-      - name: Deploy familie-tilbake-kafka-manager til dev
-        uses: nais/deploy/actions/deploy@v3
-        env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
-          CLUSTER: dev-gcp
-          RESOURCE: .github/kafka-manager/familie-tilbake-kafka-manager-dev.yml
-      - name: Deploy familie-tilbake-kafka-manager til prod
-        uses: nais/deploy/actions/deploy@v3
-        env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
-          CLUSTER: prod-gcp
-          RESOURCE: .github/kafka-manager/familie-tilbake-kafka-manager-prod.yml
       - name: Deploy dvh_sak_topic
         uses: nais/deploy/actions/deploy@v3
         env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
           CLUSTER: dev-gcp
           RESOURCE: .deploy/nais/kafka/dvh_sak_topic.yaml
+          ENVIRONMENT: dev-gcp:tilbake
       - name: Deploy dvh_vedtak_topic
         uses: nais/deploy/actions/deploy@v3
         env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
           CLUSTER: dev-gcp
           RESOURCE: .deploy/nais/kafka/dvh_vedtak_topic.yaml
+          ENVIRONMENT: dev-gcp:tilbake
       - name: Deploy hentfagsystemsbehandling_request_topic
         uses: nais/deploy/actions/deploy@v3
         env:
@@ -51,15 +39,15 @@ jobs:
       - name: Deploy dvh_sak_topic
         uses: nais/deploy/actions/deploy@v3
         env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
           CLUSTER: prod-gcp
           RESOURCE: .deploy/nais/kafka/prod/dvh_sak_topic_prod.yaml
+          ENVIRONMENT: prod-gcp:tilbake
       - name: Deploy dvh_vedtak_topic
         uses: nais/deploy/actions/deploy@v3
         env:
-          APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
           CLUSTER: prod-gcp
           RESOURCE: .deploy/nais/kafka/prod/dvh_vedtak_topic_prod.yaml
+          ENVIRONMENT: prod-gcp:tilbake
       - name: Deploy hentfagsystemsbehandling_request_topic
         uses: nais/deploy/actions/deploy@v3
         env:

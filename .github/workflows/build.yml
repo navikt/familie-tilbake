@@ -18,11 +18,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Set up JDK 21
+      - name: Set up JDK
         uses: actions/setup-java@v6
         with:
-          distribution: 'temurin'
-          java-version: 25
+          java-version-file: '.sdkmanrc'
           cache: 'gradle'
       - name: Kjør ktlint
         env:
@@ -43,13 +42,10 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: 'temurin'
+          java-version-file: '.sdkmanrc'
           cache: 'gradle'
       - name: Bygg med gradle u/test
         env:
-          SONAR_PROJECTKEY: ${{ secrets.SONAR_PROJECTKEY }}
-          SONAR_LOGIN: ${{ secrets.SONAR_LOGIN }}
           GITHUB_USERNAME: x-access-token
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew assemble
@@ -75,8 +71,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: 'temurin'
+          java-version-file: '.sdkmanrc'
           cache: 'gradle'
       - name: Bygg med gradle
         env:

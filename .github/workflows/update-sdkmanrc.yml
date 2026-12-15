@@ -1,0 +1,63 @@
+name: Update Java in .sdkmanrc
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  update-java:
+    name: Update Temurin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      BRANCH: update-sdkmanrc-java
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch latest Temurin version
+        id: java
+        run: |
+          set -euo pipefail
+          current=$(sed -n 's/^java=//p' .sdkmanrc)
+          latest=$(curl -fsSL https://api.sdkman.io/2/candidates/java/linuxx64/versions/all \
+            | tr ',' '\n' | grep -E "^${current%%.*}\..*-tem$" | sort -V | tail -n1)
+          if [ -z "$latest" ]; then
+            echo "::error::No Temurin ${current%%.*} version found on SDKMAN"
+            exit 1
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push update
+        if: steps.java.outputs.current != steps.java.outputs.latest
+        env:
+          LATEST: ${{ steps.java.outputs.latest }}
+        run: |
+          set -euo pipefail
+          sed -i "s/^java=.*/java=${LATEST}/" .sdkmanrc
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "Update Java to $LATEST"
+          git push --force origin "$BRANCH"
+
+      - name: Create or update pull request
+        if: steps.java.outputs.current != steps.java.outputs.latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CURRENT: ${{ steps.java.outputs.current }}
+          LATEST: ${{ steps.java.outputs.latest }}
+        run: |
+          set -euo pipefail
+          title="Update Java to $LATEST"
+          body="Updates \`.sdkmanrc\` from \`$CURRENT\` to \`$LATEST\`."
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --head "$BRANCH" --title "$title" --body "$body"
+          fi
+          gh workflow run build.yml --ref "$BRANCH"
