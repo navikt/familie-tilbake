@@ -122,5 +122,6 @@ and assert equality with the original.
 
 ## Quick checks
 
-`./gradlew :modell:compileTestKotlin` gives a fast test-source compile check
-before running the full suite.
+Compile the test sources before running tests, then run the new or changed
+test classes on their own, with a module and a `--tests` filter, before the full
+suite. Choose tools as described in the root `AGENTS.md`.

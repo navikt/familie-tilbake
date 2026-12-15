@@ -36,35 +36,22 @@ familie-tilbake/           # Rotprosjekt – Spring Boot-applikasjonen
 
 ## Bygge- og testkjøring
 
-Dersom intellij-mcp er tilgjengelig, ta de i bruk. Fall kun tilbake på `./gradlew`-kommandoene under når IntelliJ-skillene ikke er tilgjengelige.
+Velg verktøy etter oppgave:
 
-### Vanlige kommandoer
+| Oppgave | Foretrukket | Deretter | Til slutt |
+|---|---|---|---|
+| Bygge | intellij-mcp | Gradle-MCP | `./gradlew` |
+| Formatere (ktlint) | Gradle-MCP | `./gradlew` | – |
+| Kjøre tester | Gradle-MCP | intellij-mcp | `./gradlew` |
 
-```bash
-# Full bygg inkludert tester (kjør alltid ktlintFormat først)
-./gradlew ktlintFormat && ./gradlew build
+Kall kun `./gradlew` direkte når ingen av de foretrukne verktøyene i tabellen er tilgjengelige. Bygg med intellij-mcp gjennom IntelliJs innebygde bygg/kompilering. Kjør aldri Gradle-tasks gjennom intellij-mcp. Formater aldri kode gjennom intellij-mcp.
 
-# Bygg uten tester (raskere)
-./gradlew ktlintFormat && ./gradlew build -xtest
+Følg verktøyenes egne beskrivelser for hvordan de brukes og hvordan resultatene leses.
 
-# Kjør alle tester
-./gradlew test
+### Arbeidsflyt
 
-# Kjør tester for en submodul
-./gradlew :modell:test
-```
-
-### Linting (ktlint)
-
-```bash
-# Sjekk kodestil
-./gradlew ktlintCheck
-
-# Fiks kodestil automatisk
-./gradlew ktlintFormat
-```
-
-Ktlint kjøres på alle pull requests i CI. **Alltid kjør `ktlintFormat` før du committer endringer – aldri `ktlintCheck` alene.**
+- Kjør alltid `ktlintFormat` før bygg og før commit.
+- Kjør enkelttester eller én modul (f.eks. `:modell:test`) før hele testsuiten.
 
 ## Kodestilregler
 
