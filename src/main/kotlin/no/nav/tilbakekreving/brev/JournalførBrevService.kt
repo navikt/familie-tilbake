@@ -6,7 +6,6 @@ import no.nav.familie.tilbake.kontrakter.dokarkiv.v2.Dokument
 import no.nav.familie.tilbake.kontrakter.journalpost.AvsenderMottakerIdType
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.familie.tilbake.log.callId
-import no.nav.tilbakekreving.aktør.Brukerinfo
 import no.nav.tilbakekreving.behov.DokumentBuilder
 import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.behov.SpesifikkeBrevdata
@@ -45,7 +44,6 @@ class JournalførBrevService(
                 eksternReferanseId = lagEksternReferanseId(
                     behov.behandlingId,
                     behov.brevtype,
-                    behov.brev.bruker,
                 ),
                 avsenderMottaker = AvsenderMottaker(
                     id = behov.brev.bruker.ident,
@@ -64,9 +62,8 @@ class JournalførBrevService(
     private fun lagEksternReferanseId(
         behandlingId: UUID,
         brevtype: Brevtype,
-        mottaker: Brukerinfo,
     ): String {
-        return "${behandlingId}_${brevtype.referanseNavn}_${mottaker.navn}_${callId()}"
+        return "${behandlingId}_${brevtype.referanseNavn}_${callId()}"
     }
 
     override fun byggVarselbrev(brev: Brevdata<VarselbrevInfo>, behandlingId: UUID, sporing: Sporing) =
