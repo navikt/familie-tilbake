@@ -20,6 +20,7 @@ import no.nav.tilbakekreving.config.FeatureService
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.DokarkivClient
 import no.nav.tilbakekreving.integrasjoner.dokarkiv.domain.OpprettJournalpostResponse
+import no.nav.tilbakekreving.pdf.dokumentbestilling.felles.Brevmottager
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -63,7 +64,7 @@ class JournalførBrevService(
         behandlingId: UUID,
         brevtype: Brevtype,
     ): String {
-        return "${behandlingId}_${brevtype.referanseNavn}_${callId()}"
+        return "${behandlingId}_${brevtype.referanseNavn}_${Brevmottager.BRUKER.name.lowercase()}_${callId()}"
     }
 
     override fun byggVarselbrev(brev: Brevdata<VarselbrevInfo>, behandlingId: UUID, sporing: Sporing) =
