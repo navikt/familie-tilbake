@@ -12,18 +12,15 @@ import no.nav.tilbakekreving.behandling.saksbehandling.vilkårsvurdering.Vilkår
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
 import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.brev.BrevHistorikk
-import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.hendelse.AvsluttetStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.BrukerinfoHendelse
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.EndretStatusmeldingHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
 import no.nav.tilbakekreving.hendelse.Henteårsak
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.Kravstatuskode
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
@@ -271,22 +268,6 @@ fun iverksettelse(): IverksettelseHendelse {
         behandlingId = UUID.randomUUID(),
     )
 }
-
-fun journalføring(brevId: UUID): JournalførBrevHendelse =
-    JournalførBrevHendelse(
-        behandlingId = UUID.randomUUID(),
-        brevId = brevId,
-        journalpostId = "123",
-        dokumentInfoId = "321",
-        brevtype = Brevtype.VEDTAKSBREV,
-    )
-
-fun distribusjon(brevId: UUID, brevtype: Brevtype = Brevtype.VEDTAKSBREV): DistribuerJournalpostHendelse = DistribuerJournalpostHendelse(
-    brevId = brevId,
-    journalpostId = "123",
-    dokumentInfoId = "321",
-    brevtype = brevtype,
-)
 
 fun sperrStatusmelding(): SperretStatusmeldingHendelse =
     SperretStatusmeldingHendelse(

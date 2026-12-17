@@ -91,6 +91,32 @@ class Brevmottakere(
         tilleggsmottaker = null
     }
 
+    internal fun forDistribusjon(
+        brevmottakereForDistribusjon: BrevmottakereForDistribusjon,
+        sporing: Sporing,
+    ): BrevmottakereForDistribusjon {
+        if (!brevmottakereForDistribusjon.sendesTilMottaker && !brevmottakereForDistribusjon.sendesTilTilleggsmottaker) {
+            throw ModellFeil.UgyldigOperasjonException("Brevet må sendes til minst én mottaker.", sporing)
+        }
+        if (brevmottakereForDistribusjon.sendesTilTilleggsmottaker && tilleggsmottaker == null) {
+            throw ModellFeil.UgyldigOperasjonException("Brevet kan ikke sendes til verge eller fullmektig når det ikke er registrert noen.", sporing)
+        }
+        return BrevmottakereForDistribusjon(
+            sendesTilMottaker = brevmottakereForDistribusjon.sendesTilMottaker,
+            sendesTilTilleggsmottaker = brevmottakereForDistribusjon.sendesTilTilleggsmottaker,
+        )
+    }
+
+    internal fun tilAlleMottakere() = BrevmottakereForDistribusjon(
+        sendesTilMottaker = true,
+        sendesTilTilleggsmottaker = tilleggsmottaker != null,
+    )
+
+    internal fun hovedmottaker(): Hovedmottaker = hovedmottaker
+
+    internal fun tilleggsmottaker(sporing: Sporing): Tilleggsmottaker =
+        tilleggsmottaker ?: throw ModellFeil.UgyldigOperasjonException("Fant ikke verge eller fullmektig som brevet skal sendes til.", sporing)
+
     companion object {
         internal fun opprett() = Brevmottakere(
             hovedmottaker = Hovedmottaker.FolkeregistrertAddresse,

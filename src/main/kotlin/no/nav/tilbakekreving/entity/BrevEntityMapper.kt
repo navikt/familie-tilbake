@@ -1,9 +1,12 @@
 package no.nav.tilbakekreving.entity
 
+import no.nav.tilbakekreving.brev.Forsendelse
 import no.nav.tilbakekreving.brev.Informasjonsbrevtype
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.entities.BrevEntity
 import no.nav.tilbakekreving.entities.BrevtypeEntity
+import no.nav.tilbakekreving.entities.ForsendelseEntity
+import no.nav.tilbakekreving.entities.ForsendelserEntity
 import no.nav.tilbakekreving.entities.HistorikkReferanseEntity
 import no.nav.tilbakekreving.entities.InformasjonsbrevEntity
 import no.nav.tilbakekreving.entities.VarselbrevEntity
@@ -18,7 +21,7 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
 ) {
     val tilbakekrevingRef = field(
         "tilbakekreving_ref",
-        { it.tilbakekrevingRef!! },
+        { it.tilbakekrevingRef },
         FieldConverter.NumericId,
     )
 
@@ -76,13 +79,13 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
 
         val journalpostId = field(
             "journalpost_id",
-            VarselbrevEntity::journalpostId,
+            { it.forsendelser.hovedforsendelse.journalpostId },
             FieldConverter.StringConverter,
         )
 
         val dokumentInfoId = field(
             "dokument_info_id",
-            VarselbrevEntity::dokumentInfoId,
+            { it.forsendelser.hovedforsendelse.dokumentInfoId },
             FieldConverter.StringConverter,
         )
 
@@ -102,8 +105,16 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
             return VarselbrevEntity(
                 id = resultSet[id],
                 kravgrunnlagRef = HistorikkReferanseEntity(resultSet[kravgrunnlagRef]),
-                journalpostId = resultSet[journalpostId],
-                dokumentInfoId = resultSet[VedtaksbrevEntityMapper.dokumentInfoId],
+                forsendelser = ForsendelserEntity(
+                    hovedforsendelse = ForsendelseEntity(
+                        id = Forsendelse.TilBruker.MIDLERTIDIG_FORSENDELSE_ID,
+                        mottakertype = ForsendelseEntity.Mottakertype.BRUKER,
+                        distribuert = false,
+                        journalpostId = resultSet[journalpostId],
+                        dokumentInfoId = resultSet[VedtaksbrevEntityMapper.dokumentInfoId],
+                    ),
+                    tilleggsforsendelse = null,
+                ),
                 sendtTid = resultSet[sendtTid],
                 ansvarligSaksbehandlerIdent = resultSet[ansvarligSaksbehandlerIdent],
                 fristForUttalelse = resultSet[fristForUttalelse],
@@ -122,15 +133,16 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
             VedtaksbrevEntity::sendtTid,
             FieldConverter.LocalDateConverter,
         )
+
         val journalpostId = field(
             "journalpost_id",
-            VedtaksbrevEntity::journalpostId,
+            { it.forsendelser.hovedforsendelse.journalpostId },
             FieldConverter.StringConverter,
         )
 
         val dokumentInfoId = field(
             "dokument_info_id",
-            VedtaksbrevEntity::dokumentInfoId,
+            { it.forsendelser.hovedforsendelse.dokumentInfoId },
             FieldConverter.StringConverter,
         )
 
@@ -143,8 +155,16 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
         fun map(resultSet: ResultSet): VedtaksbrevEntity {
             return VedtaksbrevEntity(
                 id = resultSet[id],
-                journalpostId = resultSet[journalpostId],
-                dokumentInfoId = resultSet[dokumentInfoId],
+                forsendelser = ForsendelserEntity(
+                    hovedforsendelse = ForsendelseEntity(
+                        id = Forsendelse.TilBruker.MIDLERTIDIG_FORSENDELSE_ID,
+                        mottakertype = ForsendelseEntity.Mottakertype.BRUKER,
+                        distribuert = false,
+                        journalpostId = resultSet[journalpostId],
+                        dokumentInfoId = resultSet[dokumentInfoId],
+                    ),
+                    tilleggsforsendelse = null,
+                ),
                 sendtTid = resultSet[sendtTid]!!,
                 vedtaksbrevtype = resultSet[vedtaksbrevtype],
             )
@@ -170,13 +190,13 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
 
         val journalpostId = field(
             "journalpost_id",
-            InformasjonsbrevEntity::journalpostId,
+            { it.forsendelser.hovedforsendelse.journalpostId },
             FieldConverter.StringConverter,
         )
 
         val dokumentInfoId = field(
             "dokument_info_id",
-            InformasjonsbrevEntity::dokumentInfoId,
+            { it.forsendelser.hovedforsendelse.dokumentInfoId },
             FieldConverter.StringConverter,
         )
 
@@ -184,8 +204,16 @@ object BrevEntityMapper : Entity<BrevEntity, UUID, UUID>(
             return InformasjonsbrevEntity(
                 id = resultSet[id],
                 type = resultSet[type],
-                journalpostId = resultSet[journalpostId],
-                dokumentInfoId = resultSet[dokumentInfoId],
+                forsendelser = ForsendelserEntity(
+                    hovedforsendelse = ForsendelseEntity(
+                        id = Forsendelse.TilBruker.MIDLERTIDIG_FORSENDELSE_ID,
+                        mottakertype = ForsendelseEntity.Mottakertype.BRUKER,
+                        distribuert = false,
+                        journalpostId = resultSet[journalpostId],
+                        dokumentInfoId = resultSet[dokumentInfoId],
+                    ),
+                    tilleggsforsendelse = null,
+                ),
                 sendtTid = resultSet[sendtTid],
             )
         }

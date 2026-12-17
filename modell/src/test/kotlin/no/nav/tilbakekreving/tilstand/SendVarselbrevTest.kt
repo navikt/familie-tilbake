@@ -8,13 +8,12 @@ import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.fagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
@@ -46,34 +45,17 @@ class SendVarselbrevTest {
         tilbakekreving.sendVarselbrev(
             tilbakekreving.nåværendeBehandlingId(),
             "tekst fra saksbehandler",
+            standardBrevmottakere(),
             saksbehandlerContext(behovObservatør = oppsamler),
         )
         tilbakekreving.tilstand shouldBe SendVarselbrev
 
         oppsamler.behovListe.size shouldBe 3
 
-        val varselbrev = oppsamler.journalføringBehov(Brevtype.VARSELBREV).shouldHaveSize(1)
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = varselbrev.first().brevId,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(oppsamler.journalføringEventFor("1234", "321"), systemContext(behovObservatør = oppsamler))
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 
-        tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(
-                brevId = varselbrev.first().brevId,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(oppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.tilstand shouldBe TilBehandling
     }
 
@@ -101,7 +83,7 @@ class SendVarselbrevTest {
         tilbakekreving.håndter(bruker, systemContext(behovObservatør = oppsamler))
         tilbakekreving.tilstand shouldBe TilBehandling
 
-        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", saksbehandlerContext(behovObservatør = oppsamler))
+        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", standardBrevmottakere(), saksbehandlerContext(behovObservatør = oppsamler))
         tilbakekreving.tilstand shouldBe SendVarselbrev
 
         tilbakekreving.håndter(Påminnelse(LocalDateTime.now()), systemContext(behovObservatør = oppsamler))
@@ -111,27 +93,10 @@ class SendVarselbrevTest {
         varselbrevBehov.shouldHaveSize(2)
         varselbrevBehov.map { it.brevId }.distinct().shouldHaveSize(1)
 
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = varselbrevBehov.first().brevId,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(oppsamler.journalføringEventFor("1234", "321"), systemContext(behovObservatør = oppsamler))
         tilbakekreving.tilstand shouldBe DistribuerVarselbrev
 
-        tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(
-                brevId = varselbrevBehov.first().brevId,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(oppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.tilstand shouldBe TilBehandling
     }
 }

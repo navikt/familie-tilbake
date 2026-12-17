@@ -1,6 +1,8 @@
 package no.nav.tilbakekreving.entities
 
 import io.kotest.matchers.shouldBe
+import no.nav.tilbakekreving.brev.Forsendelse
+import no.nav.tilbakekreving.brev.Forsendelser
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagHistorikk
 import org.junit.jupiter.api.Test
@@ -13,31 +15,35 @@ class VedtaksbrevEntityTest {
     fun `ordinær vedtaksbrev blir lagret`() {
         val vedtaksbrevFørLagring = Vedtaksbrev(
             id = UUID.randomUUID(),
-            journalpostId = "journalpostId",
-            dokumentInfoId = "dokumentInfoId",
+            forsendelser = Forsendelser(
+                hovedforsendelse = Forsendelse.TilBruker(UUID.randomUUID(), Forsendelse.Journalpost("journalpostId", "dokumentInfoId"), false),
+                tilleggsforsendelse = null,
+            ),
             sendtTid = LocalDate.now(),
             opprettet = LocalDateTime.now(),
             vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG,
         )
 
-        val vedtaksbrevEtterLagring = vedtaksbrevFørLagring.tilEntity("no-needed").fraEntity(KravgrunnlagHistorikk(mutableListOf()))
+        val entity = vedtaksbrevFørLagring.tilEntity("no-needed")
 
-        vedtaksbrevEtterLagring shouldBe vedtaksbrevFørLagring
+        entity.fraEntity(KravgrunnlagHistorikk(mutableListOf())).tilEntity("no-needed") shouldBe entity
     }
 
     @Test
     fun `revurdering vedtaksbrev blir lagret`() {
         val vedtaksbrevFørLagring = Vedtaksbrev(
             id = UUID.randomUUID(),
-            journalpostId = "journalpostId",
-            dokumentInfoId = "dokumentInfoId",
+            forsendelser = Forsendelser(
+                hovedforsendelse = Forsendelse.TilBruker(UUID.randomUUID(), Forsendelse.Journalpost("journalpostId", "dokumentInfoId"), false),
+                tilleggsforsendelse = null,
+            ),
             sendtTid = LocalDate.now(),
             opprettet = LocalDateTime.now(),
             vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.REVURDERING,
         )
 
-        val vedtaksbrevEtterLagring = vedtaksbrevFørLagring.tilEntity("no-needed").fraEntity(KravgrunnlagHistorikk(mutableListOf()))
+        val entity = vedtaksbrevFørLagring.tilEntity("no-needed")
 
-        vedtaksbrevEtterLagring shouldBe vedtaksbrevFørLagring
+        entity.fraEntity(KravgrunnlagHistorikk(mutableListOf())).tilEntity("no-needed") shouldBe entity
     }
 }

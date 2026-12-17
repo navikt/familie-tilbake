@@ -40,13 +40,7 @@ class BrevHistorikk(
         .lastOrNull()
 
     fun alleSendteVedtaksbrev(): List<DokumentInfoDto> =
-        historikk.filterIsInstance<Vedtaksbrev>().mapNotNull { brev ->
-            if (brev.journalpostId == null || brev.dokumentInfoId == null) {
-                null
-            } else {
-                brev.tilFrontendDto()
-            }
-        }
+        historikk.filterIsInstance<Vedtaksbrev>().mapNotNull { it.tilFrontendDto() }
 
     fun tilEntity(tilbakekrevingId: String): HistorikkEntity<UUID, BrevEntity, Brev> {
         return HistorikkEntity(historikk.map { it.tilEntity(tilbakekrevingId) })

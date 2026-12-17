@@ -22,17 +22,14 @@ import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behandling.medBigQuery
 import no.nav.tilbakekreving.behandling.saksbehandling.BehandlingsstatusModell
 import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
+import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.beslutterContext
 import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
-import no.nav.tilbakekreving.brev.Brevtype
-import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.feil.ModellFeil
 import no.nav.tilbakekreving.foreldelseVurdering
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.Kravstatuskode
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
@@ -50,6 +47,7 @@ import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
 import no.nav.tilbakekreving.standardBrevmottakere
+import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.ingenReduksjon
 import no.nav.tilbakekreving.test.januar
 import no.nav.tilbakekreving.test.skalIkkeUnnlates
@@ -196,34 +194,23 @@ class RevurderingTest {
                 )
             }
         }
+        val oppsamler = BehovObservatørOppsamler()
         tilbakekreving.håndter(
             IverksettelseHendelse(
                 iverksattVedtakId = UUID.randomUUID(),
                 behandlingId = tilbakekreving.nåværendeBehandlingId(),
                 vedtakId = BigInteger.valueOf(1L),
             ),
-            saksbehandlerContext,
-        )
-
-        val brevId = tilbakekreving.brevHistorikk.sisteAv<Vedtaksbrev>()!!.id
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = brevId,
-                journalpostId = "",
-                dokumentInfoId = "",
-                brevtype = Brevtype.VEDTAKSBREV,
-            ),
-            saksbehandlerContext,
+            systemContext(behovObservatør = oppsamler),
         )
 
         tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(
-                brevId = brevId,
-                journalpostId = "",
-                dokumentInfoId = "",
-                brevtype = Brevtype.VEDTAKSBREV,
-            ),
+            oppsamler.journalføringEventFor("", ""),
+            systemContext(behovObservatør = oppsamler),
+        )
+
+        tilbakekreving.håndter(
+            oppsamler.distribuerHendelseFor(),
             saksbehandlerContext,
         )
 

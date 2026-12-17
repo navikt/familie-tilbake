@@ -10,9 +10,8 @@ import java.util.UUID
 data class JournalførBrevHendelse(
     val behandlingId: UUID,
     val brevId: UUID,
-    val journalpostId: String,
-    val dokumentInfoId: String,
     val brevtype: Brevtype,
+    val forsendelser: List<Forsendelse>,
 ) {
     fun logg(
         tilbakekreving: Tilbakekreving,
@@ -20,12 +19,20 @@ data class JournalførBrevHendelse(
         innslagType: Behandlingsloggstype,
     ) {
         with(tilbakekreving) {
-            sideeffektContext.logg(
-                behandlingsloggstype = innslagType,
-                behandlingId = behandlingId,
-                EkstraInfo.JOURNALPOST_ID to journalpostId,
-                EkstraInfo.DOKUMENTINFO_ID to dokumentInfoId,
-            )
+            forsendelser.forEach {
+                sideeffektContext.logg(
+                    behandlingsloggstype = innslagType,
+                    behandlingId = behandlingId,
+                    EkstraInfo.JOURNALPOST_ID to it.journalpostId,
+                    EkstraInfo.DOKUMENTINFO_ID to it.dokumentInfoId,
+                )
+            }
         }
     }
+
+    data class Forsendelse(
+        val forsendelseId: UUID,
+        val journalpostId: String,
+        val dokumentInfoId: String,
+    )
 }

@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.brev
 
 import no.nav.tilbakekreving.Klokke
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.entities.BrevEntity
 import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.InformasjonsbrevEntity
@@ -11,17 +12,11 @@ import java.util.UUID
 data class Informasjonsbrev(
     override val id: UUID,
     val undertype: Informasjonsbrevtype,
-    override var journalpostId: String?,
-    override var dokumentInfoId: String?,
+    private val forsendelser: Forsendelser,
     override var sendtTid: LocalDate,
     override val opprettet: LocalDateTime,
-) : Brev {
+) : Brev(forsendelser) {
     override val type = Brevtype.INFORMASJONSBREV
-
-    override fun brevSendt(journalpostId: String, dokumentInfoId: String) {
-        this.journalpostId = journalpostId
-        this.dokumentInfoId = dokumentInfoId
-    }
 
     override fun tilEntity(tilbakekrevingId: String): BrevEntity {
         return BrevEntity(
@@ -33,8 +28,7 @@ data class Informasjonsbrev(
             informasjonsbrevEntity = InformasjonsbrevEntity(
                 id = id,
                 type = undertype,
-                journalpostId = journalpostId,
-                dokumentInfoId = dokumentInfoId,
+                forsendelser = forsendelser.tilEntity(),
                 sendtTid = sendtTid,
             ),
             opprettet = opprettet,
@@ -42,12 +36,15 @@ data class Informasjonsbrev(
     }
 
     companion object {
-        fun opprett(type: Informasjonsbrevtype, klokke: Klokke): Informasjonsbrev {
+        fun opprett(
+            type: Informasjonsbrevtype,
+            brevmottakere: BrevmottakereForDistribusjon,
+            klokke: Klokke,
+        ): Informasjonsbrev {
             return Informasjonsbrev(
                 id = UUID.randomUUID(),
                 undertype = type,
-                journalpostId = null,
-                dokumentInfoId = null,
+                forsendelser = brevmottakere.opprettForsendelser(),
                 sendtTid = klokke.dagensDato(),
                 opprettet = klokke.nå(),
             )

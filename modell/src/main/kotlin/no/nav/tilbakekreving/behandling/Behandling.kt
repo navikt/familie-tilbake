@@ -39,7 +39,6 @@ import no.nav.tilbakekreving.behandlingslogg.Behandlingsloggstype
 import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
 import no.nav.tilbakekreving.behandlingslogg.LoggInnslag
 import no.nav.tilbakekreving.behandlingslogg.Rolle
-import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
 import no.nav.tilbakekreving.behov.IverksettelseBehov
 import no.nav.tilbakekreving.beregning.Beregning
 import no.nav.tilbakekreving.beregning.delperiode.Delperiode
@@ -55,7 +54,6 @@ import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.breeeev.standardtekster.bortfaltKravgrunnlag.KravBortfaltTekster
 import no.nav.tilbakekreving.brev.BrevHistorikk
-import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
@@ -317,23 +315,6 @@ class Behandling internal constructor(
             tilbakekrevingId = tilbakekrevingId,
         )
     }
-
-    internal fun lagDistribuerJournalpostBehov(
-        brevId: UUID,
-        fagsakId: String,
-        journalpostId: String,
-        dokumentInfoId: String,
-        ytelse: Ytelse,
-        brevtype: Brevtype,
-    ) = DistribuerJournalpostBehov(
-        brevId = brevId,
-        behandlingId = id,
-        fagsakId = fagsakId,
-        journalpostId = journalpostId,
-        dokumentInfoId = dokumentInfoId,
-        ytelse = ytelse,
-        brevtype = brevtype,
-    )
 
     internal fun venter(klokke: Klokke): Venter? = steg().firstNotNullOfOrNull { it.venter(klokke) }
 
@@ -860,12 +841,14 @@ class Behandling internal constructor(
 
     internal fun opprettVarselbrev(
         varseltekstFraSaksbehandler: String,
+        brevmottakere: BrevmottakereForDistribusjon,
         lesContext: LesContext,
     ): Varselbrev {
         val varselbrev = Varselbrev.opprett(
             ansvarligSaksbehandlerIdent = ansvarligSaksbehandler.ident,
             kravgrunnlag = kravgrunnlag,
             varseltekstFraSaksbehandler = varseltekstFraSaksbehandler,
+            brevmottakere = brevmottakere,
             features = lesContext.features,
             klokke = lesContext.klokke,
         )
@@ -1022,11 +1005,11 @@ class Behandling internal constructor(
     }
 
     internal fun opprettVedtaksbrev(klokke: Klokke): Vedtaksbrev {
-        if (erRevurdering()) {
-            return Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.REVURDERING)
-        } else {
-            return Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
+        val vedtaksbrevtype = when {
+            erRevurdering() -> Vedtaksbrev.Vedtaksbrevtype.REVURDERING
+            else -> Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG
         }
+        return Vedtaksbrev.opprett(klokke, vedtaksbrevtype, foreslåVedtakSteg.brevmottakereForDistribusjon(sporingsinformasjon()))
     }
 
     private fun erRevurdering() = revurderingsårsak != null

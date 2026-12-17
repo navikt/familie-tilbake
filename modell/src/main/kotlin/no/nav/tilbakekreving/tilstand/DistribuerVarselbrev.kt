@@ -40,7 +40,10 @@ object DistribuerVarselbrev : Tilstand {
                 tilbakekreving.sporingsinformasjon(),
             )
         }
-        tilbakekreving.byttTilstand(TilBehandling, sideeffektContext)
+        val alleDistribuert = tilbakekreving.brevHistorikk.entry(distribuerJournalpostHendelse.brevId).distribuert(distribuerJournalpostHendelse, tilbakekreving.sporingsinformasjon())
+        if (alleDistribuert) {
+            tilbakekreving.byttTilstand(TilBehandling, sideeffektContext)
+        }
         distribuerJournalpostHendelse.logg(tilbakekreving, Behandlingsloggstype.FORHÅNDSVARSEL_SENDT, sideeffektContext)
     }
 

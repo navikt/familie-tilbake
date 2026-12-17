@@ -96,19 +96,27 @@ class BehovMediator(
             }
 
             is JournalførBrevBehov<*> -> {
-                val journalpost = journalførBrevService.journalfør(behov)
-                if (journalpost.journalpostId == null) {
-                    throw Feil(
-                        message = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
-                        frontendFeilmelding = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
-                    )
-                }
-                if (journalpost.dokumenter.isNullOrEmpty()) {
-                    throw Feil(
-                        message = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
-                        frontendFeilmelding = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
-                        logContext = SecureLog.Context.fra(tilbakekreving),
+                require(behov.forsendelser.size == 1) { "Prøvde å sende brev med flere mottakere før full støtte er klart" }
+                val journalførteForsendelser = behov.forsendelser.map { forsendelse ->
+                    val journalpost = journalførBrevService.journalfør(behov)
+                    if (journalpost.journalpostId == null) {
+                        throw Feil(
+                            message = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
+                            frontendFeilmelding = "journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} misslykket med denne meldingen: ${journalpost.melding}",
+                            logContext = SecureLog.Context.fra(tilbakekreving),
+                        )
+                    }
+                    if (journalpost.dokumenter.isNullOrEmpty()) {
+                        throw Feil(
+                            message = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
+                            frontendFeilmelding = "Response fra journalføring av ${behov.brevtype} til behandlingId ${behov.behandlingId} mangler dokumenter. Dokumenter er enten null eller tom. ${journalpost.melding}",
+                            logContext = SecureLog.Context.fra(tilbakekreving),
+                        )
+                    }
+                    JournalførBrevHendelse.Forsendelse(
+                        forsendelseId = forsendelse.forsendelseId,
+                        journalpostId = journalpost.journalpostId,
+                        dokumentInfoId = journalpost.dokumenter[0].dokumentInfoId!!,
                     )
                 }
 
@@ -116,9 +124,8 @@ class BehovMediator(
                     JournalførBrevHendelse(
                         behandlingId = behov.behandlingId,
                         brevId = behov.brevId,
-                        journalpostId = journalpost.journalpostId,
-                        dokumentInfoId = journalpost.dokumenter[0].dokumentInfoId!!,
                         brevtype = behov.brevtype,
+                        forsendelser = journalførteForsendelser,
                     ),
                     sideeffektContext,
                 )
@@ -127,13 +134,20 @@ class BehovMediator(
             is KorrigertKravgrunnlagBehov -> korrigerKravgrunnlag(behov, tilbakekreving, sideeffektContext)
 
             is DistribuerJournalpostBehov -> {
-                distribusjonService.distribuerJournalpost(behov, logContext)
+                require(behov.forsendelser.size == 1) { "Prøvde å sende brev med flere mottakere før full støtte er klart" }
+                val distribuerteForsendelser = behov.forsendelser.map { forsendelse ->
+                    distribusjonService.distribuerJournalpost(behov, forsendelse, logContext)
+                    DistribuerJournalpostHendelse.Forsendelse(
+                        forsendelseId = forsendelse.forsendelseId,
+                        journalpostId = forsendelse.journalpostId,
+                        dokumentInfoId = forsendelse.dokumentInfoId,
+                    )
+                }
                 tilbakekreving.håndter(
                     DistribuerJournalpostHendelse(
                         brevId = behov.brevId,
-                        journalpostId = behov.journalpostId,
-                        dokumentInfoId = behov.dokumentInfoId,
                         brevtype = behov.brevtype,
+                        forsendelser = distribuerteForsendelser,
                     ),
                     sideeffektContext,
                 )

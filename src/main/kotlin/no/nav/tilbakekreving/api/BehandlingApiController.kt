@@ -185,7 +185,18 @@ class BehandlingApiController(
             filter = TilbakekrevingFilter.behandling(behandlingId),
             valideringContext = ValideringContext.SendVarselbrev,
         ) { tilbakekreving, context ->
-            ResponseEntity.ok(tilbakekreving.sendVarselbrev(behandlingId, sendForhaandsvarselDto.tekstFraSaksbehandler, context))
+            ResponseEntity.ok(
+                // body =
+                tilbakekreving.sendVarselbrev(
+                    behandlingId,
+                    sendForhaandsvarselDto.tekstFraSaksbehandler,
+                    brevmottakereForDistribusjon = BrevmottakereForDistribusjon(
+                        sendesTilMottaker = true,
+                        sendesTilTilleggsmottaker = false,
+                    ),
+                    context,
+                ),
+            )
         } ?: ResponseEntity.notFound().build()
     }
 

@@ -21,6 +21,7 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.TidligereBrukeruttalelse
 import no.nav.tilbakekreving.kontrakter.frontend.models.UttalelsesfristDto
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning.OverordnetSammendrag
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.februar
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
@@ -329,6 +330,7 @@ class ForhåndsvarselTest {
         "",
         fakeReferanse(kravgrunnlag()),
         "",
+        standardBrevmottakere(),
         defaultFeatures(),
         SystemKlokke,
     )

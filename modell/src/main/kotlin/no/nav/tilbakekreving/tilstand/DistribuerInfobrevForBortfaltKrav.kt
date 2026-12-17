@@ -40,7 +40,10 @@ object DistribuerInfobrevForBortfaltKrav : Tilstand {
                 tilbakekreving.sporingsinformasjon(),
             )
         }
-        tilbakekreving.byttTilstand(AvsluttetUtenVedtak, sideeffektContext)
+        val alleDistribuert = tilbakekreving.brevHistorikk.entry(distribuerJournalpostHendelse.brevId).distribuert(distribuerJournalpostHendelse, tilbakekreving.sporingsinformasjon())
+        if (alleDistribuert) {
+            tilbakekreving.byttTilstand(AvsluttetUtenVedtak, sideeffektContext)
+        }
         distribuerJournalpostHendelse.logg(tilbakekreving, Behandlingsloggstype.INFORMASJONSBREV_SENDT, sideeffektContext)
     }
 

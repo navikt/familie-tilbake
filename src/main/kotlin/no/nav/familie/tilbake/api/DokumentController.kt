@@ -20,6 +20,7 @@ import no.nav.tilbakekreving.api.v1.dto.BestillBrevDto
 import no.nav.tilbakekreving.api.v1.dto.ForhåndsvisningHenleggelsesbrevDto
 import no.nav.tilbakekreving.api.v1.dto.FritekstavsnittDto
 import no.nav.tilbakekreving.api.v1.dto.HentForhåndvisningVedtaksbrevPdfDto
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.brev.varselbrev.ForhåndsvarselService
 import no.nav.tilbakekreving.brev.varselbrev.Varselbrevtekst
 import no.nav.tilbakekreving.kontrakter.ForhåndsvisVarselbrevRequest
@@ -59,7 +60,15 @@ class DokumentController(
             when (bestillBrevDto.brevmalkode) {
                 Dokumentmalstype.VARSEL -> {
                     tilbakekreving.hentBehandling(bestillBrevDto.behandlingId).nullstillForhåndsvarselUnntakOgUttalelse()
-                    tilbakekreving.sendVarselbrev(bestillBrevDto.behandlingId, bestillBrevDto.fritekst, context)
+                    tilbakekreving.sendVarselbrev(
+                        behandlingId = bestillBrevDto.behandlingId,
+                        varseltekstFraSaksbehandler = bestillBrevDto.fritekst,
+                        brevmottakereForDistribusjon = BrevmottakereForDistribusjon(
+                            sendesTilMottaker = true,
+                            sendesTilTilleggsmottaker = false,
+                        ),
+                        sideeffektContext = context,
+                    )
                 }
 
                 else -> {
