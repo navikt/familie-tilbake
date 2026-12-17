@@ -1,5 +1,6 @@
 package no.nav.tilbakekreving.behandling
 
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -362,8 +363,6 @@ class BehandlingTest {
             )
         }
 
-        val test = vurdertFørstePeriode
-
         val deltVilkårsPeriode = behandling.vilkårsvurderingDto(
             LesContext(
                 behandler = saksbehandlerContext.behandler,
@@ -614,6 +613,34 @@ class BehandlingTest {
             vilkårsvurdering.tom shouldBe 28.februar(2025)
             vilkårsvurdering.valg.shouldBeInstanceOf<VilkaarsvurderingIkkeVurdertDto>()
             vilkårsvurdering.delbarePerioder.shouldHaveSize(2)
+        }
+    }
+
+    @Test
+    fun `perioden som er vurdert foreldet, vurderes på nytt som foreldet`() {
+        val foreldetPeriode = 1.januar(2021) til 31.januar(2021)
+
+        val behandling = behandling(
+            kravgrunnlag = kravgrunnlag(
+                perioder = mutableListOf(
+                    kravgrunnlagPeriode(periode = foreldetPeriode),
+                ),
+            ),
+        )
+
+        behandling.medSaksbehandling(saksbehandlerContext()) {
+            vurderFakta(faktastegVurdering())
+            lagreForhåndsvarselUnntak(
+                BegrunnelseForUnntak.ÅPENBART_UNØDVENDIG,
+                "Forhåndsvarsel er ikke nødvendig i testen",
+            )
+            vurderForeldelse(foreldetPeriode, Foreldelsesteg.Vurdering.Foreldet("Begrunnelse", LocalDate.now()))
+        }
+
+        shouldNotThrowAny {
+            behandling.medSaksbehandling(saksbehandlerContext()) {
+                vurderForeldelse(foreldetPeriode, Foreldelsesteg.Vurdering.Foreldet("Oppdatert begrunnelse", LocalDate.now()))
+            }
         }
     }
 }
