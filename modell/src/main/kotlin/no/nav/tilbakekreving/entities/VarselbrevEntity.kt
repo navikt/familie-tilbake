@@ -13,8 +13,7 @@ import java.util.UUID
 data class VarselbrevEntity(
     val id: UUID,
     val kravgrunnlagRef: HistorikkReferanseEntity<UUID>,
-    val journalpostId: String?,
-    val dokumentInfoId: String?,
+    val forsendelser: ForsendelserEntity,
     val sendtTid: LocalDate,
     val ansvarligSaksbehandlerIdent: String,
     val fristForUttalelse: LocalDate?,
@@ -24,8 +23,7 @@ data class VarselbrevEntity(
         val sporing = Sporing("Ukjent", id.toString())
         return Varselbrev(
             id = id,
-            journalpostId = journalpostId,
-            dokumentInfoId = dokumentInfoId,
+            forsendelser = forsendelser.fraEntity(),
             sendtTid = sendtTid,
             ansvarligSaksbehandlerIdent = ansvarligSaksbehandlerIdent,
             kravgrunnlag = kravgrunnlagHistorikk.finn(kravgrunnlagRef.id, sporing) as HistorikkReferanse<UUID, KravgrunnlagHendelse>,

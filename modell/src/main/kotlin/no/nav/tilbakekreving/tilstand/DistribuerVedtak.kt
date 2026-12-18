@@ -39,7 +39,10 @@ object DistribuerVedtak : Tilstand {
                 tilbakekreving.sporingsinformasjon(),
             )
         }
-        tilbakekreving.byttTilstand(Avsluttet, sideeffektContext)
+        val alleDistribuert = tilbakekreving.brevHistorikk.entry(distribuerJournalpostHendelse.brevId).distribuert(distribuerJournalpostHendelse, tilbakekreving.sporingsinformasjon())
+        if (alleDistribuert) {
+            tilbakekreving.byttTilstand(Avsluttet, sideeffektContext)
+        }
         distribuerJournalpostHendelse.logg(tilbakekreving, Behandlingsloggstype.VEDTAKSBREV_SENDT, sideeffektContext)
     }
 }

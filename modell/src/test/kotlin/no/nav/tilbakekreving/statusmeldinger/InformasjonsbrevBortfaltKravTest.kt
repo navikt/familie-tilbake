@@ -28,15 +28,13 @@ import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.fagsystem.Ytelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.feil.ModellFeil
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.tilstand.TilbakekrevingTilstand
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekreving
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
-import no.nav.tilbakekreving.sendOgDistribuerForhåndsvarsel
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.juni
 import no.nav.tilbakekreving.test.mai
@@ -56,21 +54,21 @@ import java.time.LocalDate
 class InformasjonsbrevBortfaltKravTest {
     @Test
     fun `bortfalt krav etter sendt forhåndsvarsel`() {
-        val oppsamler = BehovObservatørOppsamler()
-        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
+        val behovOppsamler = BehovObservatørOppsamler()
+        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026), behovOppsamler)
 
         tilbakekreving.håndter(
             bortfaltStatusmelding(),
-            systemContext(behovObservatør = oppsamler, features = kravBortfaltPå(), klokke = KlokkeStub(2.juni(2026))),
+            systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå(), klokke = KlokkeStub(2.juni(2026))),
         )
 
         tilbakekreving.tilstand shouldBe JournalførInfobrevForBortfaltKrav
         val informasjonsbrev = tilbakekreving.brevHistorikk.nåværende().entry.shouldBeInstanceOf<Informasjonsbrev>()
         informasjonsbrev.undertype shouldBe Informasjonsbrevtype.BORTFALT_KRAV
-        informasjonsbrev.journalpostId.shouldBeNull()
+        informasjonsbrev.tilFrontendDto().shouldBeNull()
         informasjonsbrev.sendtTid shouldBe 2.juni(2026)
 
-        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).forSingle { behov ->
+        behovOppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).forSingle { behov ->
             val data = behov.brev.data as InfobrevData
             behov.brevId shouldBe informasjonsbrev.id
             behov.behandlingId shouldBe tilbakekreving.nåværendeBehandlingId()
@@ -91,7 +89,7 @@ class InformasjonsbrevBortfaltKravTest {
 
     @Test
     fun `bortfalt krav uten forhåndsvarsel når bruker ikke er informert`() {
-        val oppsamler = BehovObservatørOppsamler()
+        val behovOppsamler = BehovObservatørOppsamler()
         val tilbakekreving = tilbakekrevingTilBehandling(
             opprettTilbakekrevingHendelse(),
             fagsysteminfo = fagsysteminfoHendelse(brukerInformertOmFeilutbetaling = false),
@@ -100,11 +98,11 @@ class InformasjonsbrevBortfaltKravTest {
 
         tilbakekreving.håndter(
             bortfaltStatusmelding(),
-            systemContext(behovObservatør = oppsamler, features = kravBortfaltPå()),
+            systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå()),
         )
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
-        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
+        behovOppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
     }
 
     @ParameterizedTest
@@ -113,7 +111,7 @@ class InformasjonsbrevBortfaltKravTest {
     fun `bortfalt krav uten forhåndsvarsel når bruker er informert eller det er ukjent om bruker er informert`(
         brukerInformertOmFeilutbetaling: Boolean?,
     ) {
-        val oppsamler = BehovObservatørOppsamler()
+        val behovOppsamler = BehovObservatørOppsamler()
         val tilbakekreving = tilbakekrevingTilBehandling(
             opprettTilbakekrevingHendelse(),
             fagsysteminfo = fagsysteminfoHendelse(brukerInformertOmFeilutbetaling = brukerInformertOmFeilutbetaling),
@@ -122,11 +120,11 @@ class InformasjonsbrevBortfaltKravTest {
 
         tilbakekreving.håndter(
             bortfaltStatusmelding(),
-            systemContext(behovObservatør = oppsamler, features = kravBortfaltPå()),
+            systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå()),
         )
 
         tilbakekreving.tilstand shouldBe KravgrunnlagBortfalt
-        oppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
+        behovOppsamler.journalføringBehov(Brevtype.INFORMASJONSBREV).shouldBeEmpty()
     }
 
     @Test
@@ -147,53 +145,41 @@ class InformasjonsbrevBortfaltKravTest {
 
     @Test
     fun `journalføring og distribusjon av informasjonsbrev om bortfalt krav`() {
-        val oppsamler = BehovObservatørOppsamler()
-        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
-        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()))
+        val behovOppsamler = BehovObservatørOppsamler()
+        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026), behovOppsamler)
+        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå()))
         val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
 
         tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = brevId,
-                journalpostId = "infobrev-journalpost",
-                dokumentInfoId = "infobrev-dokument",
-                brevtype = Brevtype.INFORMASJONSBREV,
-            ),
-            systemContext(behovObservatør = oppsamler),
+            behovOppsamler.journalføringEventFor("infobrev-journalpost", "infobrev-dokument"),
+            systemContext(behovObservatør = behovOppsamler),
         )
 
         tilbakekreving.tilstand shouldBe DistribuerInfobrevForBortfaltKrav
-        oppsamler.behovListe.filterIsInstance<DistribuerJournalpostBehov>().forSingle { behov ->
+        val distribusjonsbehov = behovOppsamler.behovListe.filterIsInstance<DistribuerJournalpostBehov>()
+        distribusjonsbehov.forOne { behov ->
             behov.brevId shouldBe brevId
-            behov.journalpostId shouldBe "infobrev-journalpost"
-            behov.dokumentInfoId shouldBe "infobrev-dokument"
+            behov.forsendelser.forSingle {
+                it.journalpostId shouldBe "infobrev-journalpost"
+                it.dokumentInfoId shouldBe "infobrev-dokument"
+            }
         }
 
-        tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(brevId = brevId, journalpostId = "infobrev-journalpost", dokumentInfoId = "infobrev-dokument", brevtype = Brevtype.INFORMASJONSBREV),
-            systemContext(),
-        )
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext())
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
     }
 
     @Test
     fun `sak avsluttet uten vedtak kan ikke revurderes`() {
-        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
-        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()))
-        val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
+        val behovOppsamler = BehovObservatørOppsamler()
+        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026), behovOppsamler)
+        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå()))
         tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = brevId,
-                journalpostId = "infobrev-journalpost",
-                dokumentInfoId = "infobrev-dokument",
-                brevtype = Brevtype.INFORMASJONSBREV,
-            ),
-            systemContext(),
+            behovOppsamler.journalføringEventFor("infobrev-journalpost", "infobrev-dokument"),
+            systemContext(behovObservatør = behovOppsamler),
         )
-        tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext())
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
 
         shouldThrow<ModellFeil.UgyldigOperasjonException> {
@@ -210,20 +196,14 @@ class InformasjonsbrevBortfaltKravTest {
     @Test
     fun `bigquery-data for bortfalt krav etter forhåndsvarsel og distribuert infobrev`() {
         val bigQuery = BigQueryOppsamler()
-        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026))
-        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(features = kravBortfaltPå()).medBigQuery(bigQuery))
-        val brevId = tilbakekreving.brevHistorikk.nåværende().entry.id
+        val behovOppsamler = BehovObservatørOppsamler()
+        val tilbakekreving = tilbakekrevingMedForhåndsvarsel(varsletDato = 17.mai(2026), behovOppsamler)
+        tilbakekreving.håndter(bortfaltStatusmelding(), systemContext(behovObservatør = behovOppsamler, features = kravBortfaltPå()).medBigQuery(bigQuery))
         tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = brevId,
-                journalpostId = "infobrev-journalpost",
-                dokumentInfoId = "infobrev-dokument",
-                brevtype = Brevtype.INFORMASJONSBREV,
-            ),
-            systemContext().medBigQuery(bigQuery),
+            behovOppsamler.journalføringEventFor("infobrev-journalpost", "infobrev-dokument"),
+            systemContext(behovObservatør = behovOppsamler).medBigQuery(bigQuery),
         )
-        tilbakekreving.håndter(DistribuerJournalpostHendelse(brevId, "infobrev-journalpost", "infobrev-dokument", Brevtype.INFORMASJONSBREV), systemContext().medBigQuery(bigQuery))
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext().medBigQuery(bigQuery))
 
         tilbakekreving.tilstand shouldBe AvsluttetUtenVedtak
         bigQuery.behandlinger.forOne {
@@ -237,9 +217,19 @@ class InformasjonsbrevBortfaltKravTest {
 
     private fun kravBortfaltPå(): FeatureToggles = defaultFeatures(featureOverrides = arrayOf(Toggle.KravBortfalt to true))
 
-    private fun tilbakekrevingMedForhåndsvarsel(varsletDato: LocalDate): Tilbakekreving {
+    private fun tilbakekrevingMedForhåndsvarsel(
+        varsletDato: LocalDate,
+        behovOppsamler: BehovObservatørOppsamler,
+    ): Tilbakekreving {
         val tilbakekreving = tilbakekrevingTilBehandling(opprettTilbakekrevingHendelse())
-        tilbakekreving.sendOgDistribuerForhåndsvarsel(saksbehandlerContext(klokke = KlokkeStub(varsletDato)))
+        tilbakekreving.sendVarselbrev(
+            behandlingId = tilbakekreving.nåværendeBehandlingId(),
+            varseltekstFraSaksbehandler = "Tekst fra saksbehandler",
+            brevmottakereForDistribusjon = standardBrevmottakere(),
+            sideeffektContext = saksbehandlerContext(behovObservatør = behovOppsamler, klokke = KlokkeStub(varsletDato)),
+        )
+        tilbakekreving.håndter(behovOppsamler.journalføringEventFor(), systemContext(behovObservatør = behovOppsamler))
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext(behovObservatør = behovOppsamler))
         tilbakekreving.tilstand shouldBe TilBehandling
         return tilbakekreving
     }

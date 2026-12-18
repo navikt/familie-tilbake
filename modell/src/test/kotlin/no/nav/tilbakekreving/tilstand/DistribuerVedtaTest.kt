@@ -7,21 +7,16 @@ import no.nav.tilbakekreving.behandling.BegrunnelseForUnntak
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
-import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.beslutterContext
-import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
-import no.nav.tilbakekreving.distribusjon
 import no.nav.tilbakekreving.endring.EndringObservatørOppsamler
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.godkjenning
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.iverksettelse
-import no.nav.tilbakekreving.journalføring
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
@@ -40,17 +35,7 @@ class DistribuerVedtaTest {
         val oppsamler = BehovObservatørOppsamler()
         val opprettTilbakekrevingEvent = opprettTilbakekrevingHendelse()
         val tilbakekreving = tilbakekrevingKlarTilJournalføring(opprettTilbakekrevingEvent, oppsamler)
-        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = brevId,
-                journalpostId = "123",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VEDTAKSBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(oppsamler.journalføringEventFor(), systemContext())
         tilbakekreving.tilstand shouldBe DistribuerVedtak
     }
 
@@ -59,9 +44,8 @@ class DistribuerVedtaTest {
         val oppsamler = BehovObservatørOppsamler()
         val opprettTilbakekrevingEvent = opprettTilbakekrevingHendelse()
         val tilbakekreving = tilbakekrevingKlarTilJournalføring(opprettTilbakekrevingEvent, oppsamler)
-        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
-        tilbakekreving.håndter(journalføring(brevId), systemContext())
-        tilbakekreving.håndter(distribusjon(brevId = brevId), systemContext())
+        tilbakekreving.håndter(oppsamler.journalføringEventFor(), systemContext(behovObservatør = oppsamler))
+        tilbakekreving.håndter(oppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.tilstand shouldBe Avsluttet
     }
 
@@ -70,14 +54,13 @@ class DistribuerVedtaTest {
         val oppsamler = BehovObservatørOppsamler()
         val opprettTilbakekrevingEvent = opprettTilbakekrevingHendelse()
         val tilbakekreving = tilbakekrevingKlarTilJournalføring(opprettTilbakekrevingEvent, oppsamler)
-        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
-        tilbakekreving.håndter(journalføring(brevId), systemContext(behovObservatør = oppsamler))
+        tilbakekreving.håndter(oppsamler.journalføringEventFor(), systemContext(behovObservatør = oppsamler))
 
         tilbakekreving.håndter(Påminnelse(LocalDateTime.now()), systemContext(behovObservatør = oppsamler))
         val vedtaksbrevBehov = oppsamler.behovListe.filterIsInstance<DistribuerJournalpostBehov>()
 
         vedtaksbrevBehov.shouldHaveSize(2)
-        vedtaksbrevBehov.map { it.journalpostId }.distinct().shouldHaveSize(1)
+        vedtaksbrevBehov.map { it.forsendelser }.distinct().shouldHaveSize(1)
     }
 
     private fun tilbakekrevingKlarTilJournalføring(

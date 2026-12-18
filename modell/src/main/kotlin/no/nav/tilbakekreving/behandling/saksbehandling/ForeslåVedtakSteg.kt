@@ -4,6 +4,8 @@ import no.nav.tilbakekreving.Klokke
 import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.entities.ForeslåVedtakStegEntity
+import no.nav.tilbakekreving.feil.ModellFeil
+import no.nav.tilbakekreving.feil.Sporing
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kravgrunnlag.KravgrunnlagSammenligning
@@ -44,6 +46,8 @@ class ForeslåVedtakSteg(
         this.tilbakeført = null
         this.brevmottakere = brevmottakere
     }
+
+    internal fun brevmottakereForDistribusjon(sporing: Sporing): BrevmottakereForDistribusjon = brevmottakere ?: throw ModellFeil.UgyldigOperasjonException("Kan ikke sende vedtaksbrev. Brevmottakere er ikke valgt", sporing)
 
     fun tilEntity(behandlingRef: UUID): ForeslåVedtakStegEntity {
         return ForeslåVedtakStegEntity(

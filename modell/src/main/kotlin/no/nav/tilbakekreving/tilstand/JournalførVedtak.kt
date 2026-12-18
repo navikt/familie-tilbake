@@ -39,11 +39,10 @@ object JournalførVedtak : Tilstand {
                 tilbakekreving.sporingsinformasjon(),
             )
         }
-        tilbakekreving.brevHistorikk.entry(journalførBrevHendelse.brevId).brevSendt(
-            journalpostId = journalførBrevHendelse.journalpostId,
-            dokumentInfoId = journalførBrevHendelse.dokumentInfoId,
-        )
-        tilbakekreving.byttTilstand(DistribuerVedtak, sideeffektContext)
+        val alleJournalført = tilbakekreving.brevHistorikk.entry(journalførBrevHendelse.brevId).journalført(journalførBrevHendelse, tilbakekreving.sporingsinformasjon())
+        if (alleJournalført) {
+            tilbakekreving.byttTilstand(DistribuerVedtak, sideeffektContext)
+        }
         journalførBrevHendelse.logg(tilbakekreving, sideeffektContext, Behandlingsloggstype.VEDTAKSBREV_JOURNALFØRT)
     }
 }

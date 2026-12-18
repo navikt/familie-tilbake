@@ -6,18 +6,13 @@ import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.api.v1.dto.BehandlerRolle
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
-import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.beslutterContext
-import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.godkjenning
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
@@ -54,29 +49,12 @@ class FrontendE2ETest {
         tilbakekreving.sendVarselbrev(
             tilbakekreving.nåværendeBehandlingId(),
             "Tekst fra saksbehandler",
+            standardBrevmottakere(),
             saksbehandlerContext(behovObservatør = behovOppsamler),
         )
-        val varselbrevId = behovOppsamler.journalføringBehov(Brevtype.VARSELBREV).first().brevId
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = varselbrevId,
-                brevtype = Brevtype.VARSELBREV,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(behovOppsamler.journalføringEventFor("1234", "321"), systemContext(behovObservatør = behovOppsamler))
 
-        tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(
-                brevId = varselbrevId,
-                journalpostId = "1234",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             lagreUttalelse(UttalelseVurdering.JA, null, null)
             vurderForeldelse(1.januar(2021) til 31.januar(2021), foreldelseVurdering())
@@ -100,26 +78,9 @@ class FrontendE2ETest {
             systemContext(behovObservatør = behovOppsamler),
         )
         tilbakekreving.frontendDtoForBehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(), true, BehandlerRolle.BESLUTTER).status shouldBe Behandlingsstatus.JOURNALFØR_VEDTAK
-        tilbakekreving.håndter(
-            JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = (behovOppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId,
-                journalpostId = "123",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VEDTAKSBREV,
-            ),
-            systemContext(behovObservatør = behovOppsamler),
-        )
+        tilbakekreving.håndter(behovOppsamler.journalføringEventFor(), systemContext(behovObservatør = behovOppsamler))
         tilbakekreving.frontendDtoForBehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(), true, BehandlerRolle.BESLUTTER).status shouldBe Behandlingsstatus.DISTRIUBER_VEDTAK
-        tilbakekreving.håndter(
-            DistribuerJournalpostHendelse(
-                brevId = (behovOppsamler.behovListe.last() as DistribuerJournalpostBehov).brevId,
-                journalpostId = "123",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VEDTAKSBREV,
-            ),
-            systemContext(),
-        )
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext())
         tilbakekreving.frontendDtoForBehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext(), true, BehandlerRolle.BESLUTTER).status shouldBe Behandlingsstatus.AVSLUTTET
     }
 

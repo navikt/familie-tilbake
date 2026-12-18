@@ -9,7 +9,7 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.TilleggsmottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VergeDto
 import java.util.UUID
 
-sealed interface Tilleggsmottaker {
+sealed interface Tilleggsmottaker : Brevmottaker {
     val mottakerType: TilleggsmottakerType
 
     fun tilEntity(tilbakekrevingRef: String): AddresseEntity

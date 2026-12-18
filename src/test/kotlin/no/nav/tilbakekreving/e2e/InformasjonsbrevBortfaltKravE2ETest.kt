@@ -52,8 +52,8 @@ class InformasjonsbrevBortfaltKravE2ETest : TilbakekrevingE2EBase() {
         tilbakekreving.tilEntity().nåværendeTilstand shouldBe TilbakekrevingTilstand.AVSLUTTET_UTEN_VEDTAK
         tilbakekreving.brevHistorikk.nåværende().entry.shouldBeInstanceOf<Informasjonsbrev> {
             it.undertype shouldBe Informasjonsbrevtype.BORTFALT_KRAV
-            it.journalpostId shouldBe "-1"
-            it.dokumentInfoId shouldBe "-2"
+            it.tilFrontendDto()?.journalpostId shouldBe "-1"
+            it.tilFrontendDto()?.dokumentId shouldBe "-2"
         }
         val behandlingslogg = behandlingsloggRepository.hentBehandlingslogg(tilbakekreving.id)
         behandlingslogg.forOne { it.behandlingsloggstype shouldBe Behandlingsloggstype.INFORMASJONSBREV_JOURNALFØRT }

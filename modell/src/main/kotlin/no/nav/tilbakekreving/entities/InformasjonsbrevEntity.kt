@@ -9,15 +9,13 @@ import java.util.UUID
 data class InformasjonsbrevEntity(
     val id: UUID,
     val type: Informasjonsbrevtype,
-    val journalpostId: String?,
-    val dokumentInfoId: String?,
+    val forsendelser: ForsendelserEntity,
     val sendtTid: LocalDate,
 ) {
     fun fraEntity(id: UUID, opprettet: LocalDateTime) = Informasjonsbrev(
         id = id,
         undertype = type,
-        journalpostId = journalpostId,
-        dokumentInfoId = dokumentInfoId,
+        forsendelser = forsendelser.fraEntity(),
         sendtTid = sendtTid,
         opprettet = opprettet,
     )

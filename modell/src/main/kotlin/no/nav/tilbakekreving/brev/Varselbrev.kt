@@ -5,6 +5,7 @@ import no.nav.tilbakekreving.Klokke
 import no.nav.tilbakekreving.Toggle
 import no.nav.tilbakekreving.behandling.Forhåndsvarselinfo
 import no.nav.tilbakekreving.breeeev.VarselbrevInfo
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsak
 import no.nav.tilbakekreving.entities.BrevEntity
 import no.nav.tilbakekreving.entities.BrevtypeEntity
@@ -19,24 +20,18 @@ import java.util.UUID
 
 data class Varselbrev(
     override val id: UUID,
-    override var journalpostId: String?,
-    override var dokumentInfoId: String?,
+    private val forsendelser: Forsendelser,
     override var sendtTid: LocalDate,
     private val ansvarligSaksbehandlerIdent: String,
     private val kravgrunnlag: HistorikkReferanse<UUID, KravgrunnlagHendelse>,
     val fristForUttalelse: LocalDate,
     private var tekstFraSaksbehandler: String,
     override val opprettet: LocalDateTime,
-) : Brev {
+) : Brev(forsendelser) {
     override val type = Brevtype.VARSELBREV
 
     fun hentVarsletBeløp(): Long {
         return kravgrunnlag.entry.feilutbetaltBeløpForAllePerioder().toLong()
-    }
-
-    override fun brevSendt(journalpostId: String, dokumentInfoId: String) {
-        this.journalpostId = journalpostId
-        this.dokumentInfoId = dokumentInfoId
     }
 
     companion object {
@@ -44,6 +39,7 @@ data class Varselbrev(
             ansvarligSaksbehandlerIdent: String,
             kravgrunnlag: HistorikkReferanse<UUID, KravgrunnlagHendelse>,
             varseltekstFraSaksbehandler: String,
+            brevmottakere: BrevmottakereForDistribusjon,
             features: FeatureToggles,
             klokke: Klokke,
         ): Varselbrev {
@@ -55,8 +51,7 @@ data class Varselbrev(
             }
             return Varselbrev(
                 id = UUID.randomUUID(),
-                journalpostId = null,
-                dokumentInfoId = null,
+                forsendelser = brevmottakere.opprettForsendelser(),
                 sendtTid = sendtTid,
                 ansvarligSaksbehandlerIdent = ansvarligSaksbehandlerIdent,
                 kravgrunnlag = kravgrunnlag,
@@ -75,8 +70,7 @@ data class Varselbrev(
             varselbrevEntity = VarselbrevEntity(
                 id = id,
                 kravgrunnlagRef = kravgrunnlag.tilEntity(),
-                journalpostId = journalpostId,
-                dokumentInfoId = dokumentInfoId,
+                forsendelser = forsendelser.tilEntity(),
                 sendtTid = sendtTid,
                 ansvarligSaksbehandlerIdent = ansvarligSaksbehandlerIdent,
                 fristForUttalelse = fristForUttalelse,

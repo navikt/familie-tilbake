@@ -11,10 +11,14 @@ import org.springframework.stereotype.Service
 class DistribusjonService(
     private val dokdistClient: DokdistClient,
 ) {
-    fun distribuerJournalpost(behov: DistribuerJournalpostBehov, logContext: SecureLog.Context): String {
+    fun distribuerJournalpost(
+        behov: DistribuerJournalpostBehov,
+        forsendelse: DistribuerJournalpostBehov.Forsendelse,
+        logContext: SecureLog.Context,
+    ): String {
         return dokdistClient.brevTilUtsending(
             behandlingId = behov.behandlingId,
-            journalpostId = behov.journalpostId,
+            journalpostId = forsendelse.journalpostId,
             fagsystem = behov.ytelse.tilFagsystemDTO(),
             distribusjonstype = when (behov.brevtype) {
                 Brevtype.VEDTAKSBREV -> Distribusjonstype.VEDTAK

@@ -4,10 +4,9 @@ import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import no.nav.tilbakekreving.UtenforScope
+import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.beregning.BeregningTest.TestKravgrunnlagPeriode.Companion.kroner
 import no.nav.tilbakekreving.bortfaltStatusmelding
-import no.nav.tilbakekreving.brev.Brevtype
-import no.nav.tilbakekreving.brev.Varselbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.e2e.kravgrunnlagMedBeløp
@@ -15,7 +14,6 @@ import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
 import no.nav.tilbakekreving.fatteVedtak
 import no.nav.tilbakekreving.feil.ModellFeil
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
@@ -144,7 +142,7 @@ class StatusmeldingBortfaltTest {
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             vurderFakta(faktastegVurdering(perioder = listOf(1.januar(2021) til 31.januar(2021))))
         }
-        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", saksbehandlerContext())
+        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", standardBrevmottakere(), saksbehandlerContext())
         tilbakekreving.tilstand shouldBe SendVarselbrev
 
         shouldThrow<ModellFeil.UgyldigOperasjonException> {
@@ -160,15 +158,10 @@ class StatusmeldingBortfaltTest {
         tilbakekreving.gjørSaksbehandling(tilbakekreving.nåværendeBehandlingId(), saksbehandlerContext()) {
             vurderFakta(faktastegVurdering(perioder = listOf(1.januar(2021) til 31.januar(2021))))
         }
-        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", saksbehandlerContext())
+        val oppsamler = BehovObservatørOppsamler()
+        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "Tekst fra saksbehandler", standardBrevmottakere(), saksbehandlerContext(behovObservatør = oppsamler))
         tilbakekreving.håndter(
-            hendelse = JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
-                "123456789",
-                "1234",
-                Brevtype.VARSELBREV,
-            ),
+            hendelse = oppsamler.journalføringEventFor("123456789", "1234"),
             sideeffektContext = systemContext(),
         )
 

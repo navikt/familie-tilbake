@@ -10,11 +10,8 @@ import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
 import no.nav.tilbakekreving.behandling.saksbehandling.Venter
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.DistribuerJournalpostBehov
-import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.beslutterContext
 import no.nav.tilbakekreving.brukerinfoHendelse
-import no.nav.tilbakekreving.distribusjon
 import no.nav.tilbakekreving.eksternFagsak
 import no.nav.tilbakekreving.endring.EndringObservatørOppsamler
 import no.nav.tilbakekreving.fagsystem.Ytelse
@@ -24,7 +21,6 @@ import no.nav.tilbakekreving.foreldelseVurdering
 import no.nav.tilbakekreving.godkjenning
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
 import no.nav.tilbakekreving.iverksettelse
-import no.nav.tilbakekreving.journalføring
 import no.nav.tilbakekreving.kontrakter.behandling.Behandlingsstatus
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
 import no.nav.tilbakekreving.kontrakter.periode.til
@@ -173,8 +169,8 @@ class EndringObservatørTest {
             fatteVedtak(godkjenning())
         }
         tilbakekreving.håndter(iverksettelse(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
-        tilbakekreving.håndter(journalføring((behovOppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId), systemContext(endringObservatør, behovObservatør = behovOppsamler))
-        tilbakekreving.håndter(distribusjon((behovOppsamler.behovListe.last() as DistribuerJournalpostBehov).brevId), systemContext(endringObservatør, behovObservatør = behovOppsamler))
+        tilbakekreving.håndter(behovOppsamler.journalføringEventFor(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
         endringObservatør.behandlingEndretEventsFor(fagsakId).map { it.behandlingsstatus } shouldBe listOf(
             ForenkletBehandlingsstatus.OPPRETTET,
             ForenkletBehandlingsstatus.TIL_FORHÅNDSVARSEL,
@@ -237,8 +233,8 @@ class EndringObservatørTest {
             fatteVedtak(godkjenning())
         }
         tilbakekreving.håndter(iverksettelse(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
-        tilbakekreving.håndter(journalføring((behovOppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId), systemContext(endringObservatør, behovObservatør = behovOppsamler))
-        tilbakekreving.håndter(distribusjon((behovOppsamler.behovListe.last() as DistribuerJournalpostBehov).brevId), systemContext(endringObservatør, behovObservatør = behovOppsamler))
+        tilbakekreving.håndter(behovOppsamler.journalføringEventFor(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
+        tilbakekreving.håndter(behovOppsamler.distribuerHendelseFor(), systemContext(endringObservatør, behovObservatør = behovOppsamler))
 
         endringObservatør.behandlingEndretEventsFor(fagsakId).last().forrigeBehandlingsstatus shouldBe ForenkletBehandlingsstatus.TIL_GODKJENNING
         endringObservatør.behandlingEndretEventsFor(fagsakId).last().behandlingsstatus shouldBe ForenkletBehandlingsstatus.AVSLUTTET
@@ -351,6 +347,7 @@ class EndringObservatørTest {
         tilbakekreving.sendVarselbrev(
             tilbakekreving.nåværendeBehandlingId(),
             "Sample text",
+            standardBrevmottakere(),
             saksbehandlerContext(endringObservatør, behovObservatør = behovOppsamler),
         )
         tilbakekreving.håndter(

@@ -6,9 +6,11 @@ import no.nav.tilbakekreving.KlokkeStub
 import no.nav.tilbakekreving.defaultFeatures
 import no.nav.tilbakekreving.kontrakter.frontend.models.DokumentInfoDto
 import no.nav.tilbakekreving.kravgrunnlag
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.test.FellesTestdata.SAKSBEHANDLER_IDENT
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class BrevHistorikkTest {
     @Test
@@ -23,21 +25,37 @@ class BrevHistorikkTest {
             ansvarligSaksbehandlerIdent = SAKSBEHANDLER_IDENT,
             kravgrunnlag = fakeReferanse(kravgrunnlag()),
             varseltekstFraSaksbehandler = "",
+            brevmottakere = standardBrevmottakere(),
             features = defaultFeatures(),
             klokke = klokke,
         )
-        varselbrev.brevSendt("journalpost-varsel", "dokument-varsel")
-        klokke.settTid(11.januar(2025))
-        val førsteVedtaksbrev = Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
-        førsteVedtaksbrev.brevSendt("journalpost-vedtak-1", "dokument-vedtak-1")
-        klokke.settTid(12.januar(2025))
-        val andreVedtaksbrev = Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG)
-        andreVedtaksbrev.brevSendt("journalpost-vedtak-2", "dokument-vedtak-2")
         val historikk = BrevHistorikk(mutableListOf())
         historikk.lagre(varselbrev)
-        historikk.lagre(førsteVedtaksbrev)
-        historikk.lagre(andreVedtaksbrev)
-        historikk.lagre(Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG))
+        historikk.lagre(
+            Vedtaksbrev(
+                id = UUID.randomUUID(),
+                forsendelser = Forsendelser(
+                    hovedforsendelse = Forsendelse.TilBruker(UUID.randomUUID(), Forsendelse.Journalpost("journalpost-vedtak-1", "dokument-vedtak-1"), false),
+                    tilleggsforsendelse = null,
+                ),
+                sendtTid = 11.januar(2025),
+                opprettet = 11.januar(2025).atStartOfDay(),
+                vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG,
+            ),
+        )
+        historikk.lagre(
+            Vedtaksbrev(
+                id = UUID.randomUUID(),
+                forsendelser = Forsendelser(
+                    hovedforsendelse = Forsendelse.TilBruker(UUID.randomUUID(), Forsendelse.Journalpost("journalpost-vedtak-2", "dokument-vedtak-2"), false),
+                    tilleggsforsendelse = null,
+                ),
+                sendtTid = 12.januar(2025),
+                opprettet = 12.januar(2025).atStartOfDay(),
+                vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG,
+            ),
+        )
+        historikk.lagre(Vedtaksbrev.opprett(klokke, Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG, standardBrevmottakere()))
 
         historikk.alleSendteVedtaksbrev() shouldBe listOf(
             DokumentInfoDto(
@@ -56,7 +74,7 @@ class BrevHistorikkTest {
     @Test
     fun `brev som mangler begge dokumentreferansene`() {
         val historikk = BrevHistorikk(mutableListOf())
-        historikk.lagre(Vedtaksbrev.opprett(KlokkeStub(10.januar(2025)), Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG))
+        historikk.lagre(Vedtaksbrev.opprett(KlokkeStub(10.januar(2025)), Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG, standardBrevmottakere()))
 
         historikk.alleSendteVedtaksbrev() shouldBe emptyList()
     }

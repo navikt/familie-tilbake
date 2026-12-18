@@ -4,7 +4,7 @@ import no.nav.tilbakekreving.entities.AddresseEntity
 import no.nav.tilbakekreving.kontrakter.frontend.models.FregAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAdresseDto
 
-sealed interface Hovedmottaker : Addresse {
+sealed interface Hovedmottaker : Addresse, Brevmottaker {
     fun tilFrontendDto(): HovedmottakerAdresseDto
 
     data object FolkeregistrertAddresse : Hovedmottaker {

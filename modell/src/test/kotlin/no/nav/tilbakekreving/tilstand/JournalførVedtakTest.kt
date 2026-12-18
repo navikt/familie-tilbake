@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.tilstand
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.tilbakekreving.ModellTestdata.forårsaketAvBruker
 import no.nav.tilbakekreving.Tilbakekreving
 import no.nav.tilbakekreving.behandling.BegrunnelseForUnntak
@@ -8,7 +9,6 @@ import no.nav.tilbakekreving.behandling.TilbakekrevingRevurderingsårsak
 import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behandling.VedtakOmgjortAv
 import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
-import no.nav.tilbakekreving.behov.JournalførBrevBehov
 import no.nav.tilbakekreving.beslutterContext
 import no.nav.tilbakekreving.breeeev.VedtaksbrevInfo
 import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT
@@ -16,7 +16,6 @@ import no.nav.tilbakekreving.breeeev.begrunnelse.Forklaringstekster.HOVEDAVSNITT
 import no.nav.tilbakekreving.brev.Brevtype
 import no.nav.tilbakekreving.brev.Vedtaksbrev
 import no.nav.tilbakekreving.brukerinfoHendelse
-import no.nav.tilbakekreving.distribusjon
 import no.nav.tilbakekreving.endring.EndringObservatørOppsamler
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
@@ -26,7 +25,6 @@ import no.nav.tilbakekreving.hendelse.IverksettelseHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.hendelse.Påminnelse
 import no.nav.tilbakekreving.iverksettelse
-import no.nav.tilbakekreving.journalføring
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
 import no.nav.tilbakekreving.nåværendeBehandlingId
@@ -37,7 +35,6 @@ import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.januar
 import org.junit.jupiter.api.Test
 import java.math.BigInteger
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -52,18 +49,9 @@ class JournalførVedtakTest {
             systemContext(behovObservatør = oppsamler),
         )
         val brev = tilbakekreving.brevHistorikk.nåværende().entry
-        brev.shouldBe(
-            Vedtaksbrev(
-                id = oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).first().brevId,
-                journalpostId = null,
-                dokumentInfoId = null,
-                sendtTid = LocalDate.now(),
-                opprettet = brev.opprettet,
-                vedtaksbrevType = Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG,
-            ),
-        )
+        brev.shouldBeInstanceOf<Vedtaksbrev>().vedtaksbrevType shouldBe Vedtaksbrev.Vedtaksbrevtype.FØRSTEGANG
         brev.id shouldBe oppsamler.journalføringBehov(Brevtype.VEDTAKSBREV).first().brevId
-        brev.journalpostId shouldBe null
+        brev.tilFrontendDto() shouldBe null
         tilbakekreving.tilstand shouldBe JournalførVedtak
     }
 
@@ -97,8 +85,7 @@ class JournalførVedtakTest {
             ),
             systemContext(behovObservatør = oppsamler),
         )
-        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
-        tilbakekreving.håndter(journalføring(brevId), systemContext())
+        tilbakekreving.håndter(oppsamler.journalføringEventFor(), systemContext())
         tilbakekreving.tilstand shouldBe DistribuerVedtak
     }
 
@@ -129,10 +116,9 @@ class JournalførVedtakTest {
             systemContext(behovObservatør = oppsamler),
         )
 
-        val brevId = (oppsamler.behovListe.last() as JournalførBrevBehov<*>).brevId
-        tilbakekreving.håndter(journalføring(brevId), systemContext())
+        tilbakekreving.håndter(oppsamler.journalføringEventFor(), systemContext(behovObservatør = oppsamler))
         tilbakekreving.håndter(
-            distribusjon(brevId = brevId),
+            oppsamler.distribuerHendelseFor(),
             systemContext(),
         )
 

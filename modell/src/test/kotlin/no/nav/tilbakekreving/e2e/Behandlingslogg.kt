@@ -9,14 +9,11 @@ import no.nav.tilbakekreving.behandling.UttalelseVurdering
 import no.nav.tilbakekreving.behandling.saksbehandling.Foreldelsesteg
 import no.nav.tilbakekreving.behandlingslogg.Behandlingslogg
 import no.nav.tilbakekreving.behandlingslogg.EkstraInfo
-import no.nav.tilbakekreving.brev.Brevtype
-import no.nav.tilbakekreving.brev.Varselbrev
+import no.nav.tilbakekreving.behov.BehovObservatørOppsamler
 import no.nav.tilbakekreving.brukerinfoHendelse
 import no.nav.tilbakekreving.fagsysteminfoHendelse
 import no.nav.tilbakekreving.faktastegVurdering
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.kontrakter.frontend.models.RolleDto
 import no.nav.tilbakekreving.kontrakter.periode.til
 import no.nav.tilbakekreving.kravgrunnlag
@@ -24,6 +21,7 @@ import no.nav.tilbakekreving.kravgrunnlagPeriode
 import no.nav.tilbakekreving.nåværendeBehandlingId
 import no.nav.tilbakekreving.opprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.saksbehandlerContext
+import no.nav.tilbakekreving.standardBrevmottakere
 import no.nav.tilbakekreving.systemContext
 import no.nav.tilbakekreving.test.februar
 import no.nav.tilbakekreving.test.januar
@@ -69,25 +67,15 @@ class Behandlingslogg {
             systemContext(behandlingslogg = behandlingslogg),
         )
         tilbakekreving.håndter(brukerinfoHendelse(), systemContext(behandlingslogg = behandlingslogg))
-        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", saksbehandlerContext(behandlingslogg = behandlingslogg))
+        val oppsamler = BehovObservatørOppsamler()
+        tilbakekreving.sendVarselbrev(tilbakekreving.nåværendeBehandlingId(), "tekst fra saksbehandler", standardBrevmottakere(), saksbehandlerContext(behovObservatør = oppsamler, behandlingslogg = behandlingslogg))
         tilbakekreving.håndter(
-            hendelse = JournalførBrevHendelse(
-                behandlingId = tilbakekreving.nåværendeBehandlingId(),
-                brevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
-                journalpostId = "123",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
-            sideeffektContext = systemContext(behandlingslogg = behandlingslogg),
+            hendelse = oppsamler.journalføringEventFor("123", "321"),
+            sideeffektContext = systemContext(behovObservatør = oppsamler, behandlingslogg = behandlingslogg),
         )
 
         tilbakekreving.håndter(
-            hendelse = DistribuerJournalpostHendelse(
-                brevId = tilbakekreving.brevHistorikk.sisteAv<Varselbrev>()!!.id,
-                journalpostId = "123",
-                dokumentInfoId = "321",
-                brevtype = Brevtype.VARSELBREV,
-            ),
+            hendelse = oppsamler.distribuerHendelseFor(),
             sideeffektContext = systemContext(behandlingslogg = behandlingslogg),
         )
 

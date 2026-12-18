@@ -3,11 +3,7 @@ package no.nav.tilbakekreving
 import no.nav.tilbakekreving.ModellTestdata.forårsaketAvBruker
 import no.nav.tilbakekreving.behandling.BegrunnelseForUnntak
 import no.nav.tilbakekreving.behandling.saksbehandling.FatteVedtakSteg
-import no.nav.tilbakekreving.brev.Brevtype
-import no.nav.tilbakekreving.brev.Varselbrev
-import no.nav.tilbakekreving.hendelse.DistribuerJournalpostHendelse
 import no.nav.tilbakekreving.hendelse.FagsysteminfoHendelse
-import no.nav.tilbakekreving.hendelse.JournalførBrevHendelse
 import no.nav.tilbakekreving.hendelse.KravgrunnlagHendelse
 import no.nav.tilbakekreving.hendelse.OpprettTilbakekrevingHendelse
 import no.nav.tilbakekreving.kontrakter.behandlingskontroll.Behandlingssteg
@@ -37,30 +33,6 @@ fun tilbakekrevingTilBehandling(
         håndter(brukerinfoHendelse(), context)
     }
     return tilbakekreving
-}
-
-fun Tilbakekreving.sendOgDistribuerForhåndsvarsel(context: SideeffektContext = saksbehandlerContext()) {
-    sendVarselbrev(nåværendeBehandlingId(), "Tekst fra saksbehandler", context)
-    val varselbrevId = requireNotNull(brevHistorikk.sisteAv<Varselbrev>()).id
-    håndter(
-        JournalførBrevHendelse(
-            behandlingId = nåværendeBehandlingId(),
-            brevId = varselbrevId,
-            journalpostId = "varselbrev-journalpost",
-            dokumentInfoId = "varselbrev-dokument",
-            brevtype = Brevtype.VARSELBREV,
-        ),
-        systemContext(),
-    )
-    håndter(
-        DistribuerJournalpostHendelse(
-            brevId = varselbrevId,
-            journalpostId = "varselbrev-journalpost",
-            dokumentInfoId = "varselbrev-dokument",
-            brevtype = Brevtype.VARSELBREV,
-        ),
-        systemContext(),
-    )
 }
 
 fun Tilbakekreving.vurderAlleSteg(context: SideeffektContext, vararg perioder: Datoperiode) {

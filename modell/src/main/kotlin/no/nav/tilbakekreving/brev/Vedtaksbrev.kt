@@ -1,6 +1,7 @@
 package no.nav.tilbakekreving.brev
 
 import no.nav.tilbakekreving.Klokke
+import no.nav.tilbakekreving.breeeev.mottaker.BrevmottakereForDistribusjon
 import no.nav.tilbakekreving.entities.BrevEntity
 import no.nav.tilbakekreving.entities.BrevtypeEntity
 import no.nav.tilbakekreving.entities.VedtaksbrevEntity
@@ -10,18 +11,12 @@ import java.util.UUID
 
 data class Vedtaksbrev(
     override val id: UUID,
-    override var journalpostId: String?,
-    override var dokumentInfoId: String?,
+    private val forsendelser: Forsendelser,
     override var sendtTid: LocalDate,
     override val opprettet: LocalDateTime,
     val vedtaksbrevType: Vedtaksbrevtype,
-) : Brev {
+) : Brev(forsendelser) {
     override val type = Brevtype.VEDTAKSBREV
-
-    override fun brevSendt(journalpostId: String, dokumentInfoId: String) {
-        this.journalpostId = journalpostId
-        this.dokumentInfoId = dokumentInfoId
-    }
 
     override fun tilEntity(tilbakekrevingId: String): BrevEntity {
         return BrevEntity(
@@ -31,8 +26,7 @@ data class Vedtaksbrev(
             varselbrevEntity = null,
             vedtaksbrevEntity = VedtaksbrevEntity(
                 id = id,
-                journalpostId = journalpostId,
-                dokumentInfoId = dokumentInfoId,
+                forsendelser = forsendelser.tilEntity(),
                 sendtTid = sendtTid,
                 vedtaksbrevtype = vedtaksbrevType,
             ),
@@ -42,11 +36,14 @@ data class Vedtaksbrev(
     }
 
     companion object {
-        fun opprett(klokke: Klokke, vedtaksbrevtype: Vedtaksbrevtype): Vedtaksbrev {
+        fun opprett(
+            klokke: Klokke,
+            vedtaksbrevtype: Vedtaksbrevtype,
+            brevmottakere: BrevmottakereForDistribusjon,
+        ): Vedtaksbrev {
             return Vedtaksbrev(
                 id = UUID.randomUUID(),
-                journalpostId = null,
-                dokumentInfoId = null,
+                forsendelser = brevmottakere.opprettForsendelser(),
                 sendtTid = klokke.dagensDato(),
                 opprettet = klokke.nå(),
                 vedtaksbrevType = vedtaksbrevtype,
