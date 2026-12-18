@@ -1,4 +1,4 @@
-val openHtmlToPdfVersion = "1.2.0"
+val openHtmlToPdfVersion = "1.2.7"
 val veraPdfVersion = "1.30.4"
 
 dependencies {
@@ -6,7 +6,7 @@ dependencies {
     api(project(":kontrakter-intern"))
     api(project(":felles"))
 
-    api("com.github.jknack:handlebars:4.5.8")
+    api("com.github.jknack:handlebars:4.6.1")
     api("com.github.jknack:handlebars-jackson2:4.3.1")
 
     api("io.github.openhtmltopdf:openhtmltopdf-core:$openHtmlToPdfVersion")
