@@ -4,12 +4,7 @@ Backend for tilbakekreving av barnetrygd, kontantstøtte og enslig forsørger.
 
 ## Kom i gang
 
-### Krav
-
-- JDK 25
-- Docker
-- Personal access token (classic) med tilgang til å lese og skrive pakker, og som er autentisert mot NAV
-- [`gcloud` CLI](https://cloud.google.com/sdk/docs/install) og tilgang via Naisdevice
+Gå først gjennom [onboardingen for utviklere i Team Tilbake](https://github.com/navikt/team-tilbake#onboarding-for-utviklere-p%C3%A5-mac). Velg JDK 25 når du kommer til Java-oppsettet.
 
 ### Bygg
 
