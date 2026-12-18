@@ -11,15 +11,20 @@ import no.nav.tilbakekreving.brev.mottaker.Poststed
 import no.nav.tilbakekreving.kontrakter.frontend.apis.BrevmottakerApi
 import no.nav.tilbakekreving.kontrakter.frontend.models.FregAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.FullmektigDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.FullmektigMottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.HovedmottakerAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ManuellAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.ManuellMottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.NorskAdresseDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.OpprettFullmektigDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.OpprettTilleggsmottakerDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.OpprettVergeDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.OrganisasjonDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.PersonDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.TilleggsmottakerDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.UtenlandskAdresseDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VergeDto
+import no.nav.tilbakekreving.kontrakter.frontend.models.VergeMottakerDto
 import no.nav.tilbakekreving.repository.TilbakekrevingFilter
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
@@ -48,15 +53,28 @@ class BrevmottakerApiController(
     }
 
     override fun brevmottakerEndreTilleggsmottaker(tilbakekrevingId: String, brevmottakerId: UUID, tilleggsmottakerDto: TilleggsmottakerDto): ResponseEntity<TilleggsmottakerDto> {
-        return brevmottakerLeggTilTilleggsmottaker(tilbakekrevingId, tilleggsmottakerDto)
+        val tilleggsmottaker = when (tilleggsmottakerDto) {
+            is FullmektigDto -> tilleggsmottakerDto.mottaker.tilFullmektig(tilleggsmottakerDto.id)
+            is VergeDto -> tilleggsmottakerDto.mottaker.tilVerge(tilleggsmottakerDto.id)
+        }
+        return oppdaterTilleggsmottaker(tilbakekrevingId, tilleggsmottaker)
     }
 
-    override fun brevmottakerLeggTilTilleggsmottaker(tilbakekrevingId: String, tilleggsmottakerDto: TilleggsmottakerDto): ResponseEntity<TilleggsmottakerDto> {
+    override fun brevmottakerLeggTilTilleggsmottaker(tilbakekrevingId: String, opprettTilleggsmottakerDto: OpprettTilleggsmottakerDto): ResponseEntity<TilleggsmottakerDto> {
+        val id = UUID.randomUUID()
+        val tilleggsmottaker = when (opprettTilleggsmottakerDto) {
+            is OpprettFullmektigDto -> opprettTilleggsmottakerDto.mottaker.tilFullmektig(id)
+            is OpprettVergeDto -> opprettTilleggsmottakerDto.mottaker.tilVerge(id)
+        }
+        return oppdaterTilleggsmottaker(tilbakekrevingId, tilleggsmottaker)
+    }
+
+    private fun oppdaterTilleggsmottaker(tilbakekrevingId: String, tilleggsmottaker: Tilleggsmottaker): ResponseEntity<TilleggsmottakerDto> {
         return tilbakekrevingService.endreTilbakekreving(
             filter = TilbakekrevingFilter.tilbakekreving(tilbakekrevingId),
             valideringContext = ValideringContext.EndreTilleggsmottaker,
         ) { tilbakekreving, sideeffektContext ->
-            ResponseEntity.ok(tilbakekreving.brevmottakere.oppdaterTilleggsmottaker(sideeffektContext, tilDomene(tilleggsmottakerDto)))
+            ResponseEntity.ok(tilbakekreving.brevmottakere.oppdaterTilleggsmottaker(sideeffektContext, tilleggsmottaker))
         } ?: ResponseEntity.notFound().build()
     }
 
@@ -69,32 +87,31 @@ class BrevmottakerApiController(
         } ?: ResponseEntity.notFound().build()
     }
 
-    private fun tilDomene(tilleggsmottakerDto: TilleggsmottakerDto): Tilleggsmottaker = when (tilleggsmottakerDto) {
-        is VergeDto -> when (val mottaker = tilleggsmottakerDto.mottaker) {
-            is ManuellAdresseDto -> Tilleggsmottaker.VergeMedManuellAddresse(
-                navn = mottaker.navn,
-                addresse = mottaker.mottaker.tilDomene(tilleggsmottakerDto.id),
-            )
-            is PersonDto -> Tilleggsmottaker.VergeMedFolkeregistrertAddresse(
-                id = tilleggsmottakerDto.id,
-                fødselsnummer = mottaker.ident,
-            )
-        }
-        is FullmektigDto -> when (val mottaker = tilleggsmottakerDto.mottaker) {
-            is ManuellAdresseDto -> Tilleggsmottaker.FullmektigMedManuellAddresse(
-                navn = mottaker.navn,
-                addresse = mottaker.mottaker.tilDomene(tilleggsmottakerDto.id),
-            )
-            is OrganisasjonDto -> Tilleggsmottaker.FullmektigMedOrganisasjonsnummer(
-                id = tilleggsmottakerDto.id,
-                navn = mottaker.navn ?: "",
-                organisasjonsnummer = mottaker.organisasjonsnummer,
-            )
-            is PersonDto -> Tilleggsmottaker.FullmektigPerson(
-                id = tilleggsmottakerDto.id,
-                fødselsnummer = mottaker.ident,
-            )
-        }
+    private fun VergeMottakerDto.tilVerge(id: UUID): Tilleggsmottaker = when (this) {
+        is ManuellAdresseDto -> Tilleggsmottaker.VergeMedManuellAddresse(
+            navn = navn,
+            addresse = mottaker.tilDomene(id),
+        )
+        is PersonDto -> Tilleggsmottaker.VergeMedFolkeregistrertAddresse(
+            id = id,
+            fødselsnummer = ident,
+        )
+    }
+
+    private fun FullmektigMottakerDto.tilFullmektig(id: UUID): Tilleggsmottaker = when (this) {
+        is ManuellAdresseDto -> Tilleggsmottaker.FullmektigMedManuellAddresse(
+            navn = navn,
+            addresse = mottaker.tilDomene(id),
+        )
+        is OrganisasjonDto -> Tilleggsmottaker.FullmektigMedOrganisasjonsnummer(
+            id = id,
+            navn = navn ?: "",
+            organisasjonsnummer = organisasjonsnummer,
+        )
+        is PersonDto -> Tilleggsmottaker.FullmektigPerson(
+            id = id,
+            fødselsnummer = ident,
+        )
     }
 
     private fun ManuellMottakerDto.tilDomene(id: UUID): ManuellAddresse = when (this) {
