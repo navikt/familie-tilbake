@@ -3,6 +3,8 @@ package no.nav.tilbakekreving.brev.vedtaksbrev
 import com.fasterxml.jackson.module.kotlin.readValue
 import no.nav.familie.tilbake.kontrakter.objectMapper
 import no.nav.tilbakekreving.Klokke
+import no.nav.tilbakekreving.brev.entities.HovedavsnittEntity
+import no.nav.tilbakekreving.brev.entities.UnderavsnittEntity
 import no.nav.tilbakekreving.brev.vedtaksbrev.VedtaksbrevDataRepository.PeriodeavsnittEntity.Companion.overskriv
 import no.nav.tilbakekreving.entity.FieldConverter
 import no.nav.tilbakekreving.repository.timedQuery
@@ -46,10 +48,6 @@ class VedtaksbrevDataRepository(
         }
     }
 
-    data class HovedavsnittEntity(
-        val underavsnitt: List<UnderavsnittEntity>,
-    )
-
     data class PeriodeavsnittEntity(
         val id: UUID,
         val underavsnitt: List<UnderavsnittEntity>,
@@ -76,16 +74,4 @@ class VedtaksbrevDataRepository(
         val type: String,
         val underavsnitt: List<String>,
     )
-
-    data class UnderavsnittEntity(
-        val type: Type,
-        val tittel: String?,
-        val tekst: String?,
-        val underavsnitt: List<UnderavsnittEntity>?,
-    ) {
-        enum class Type {
-            RENTEKST,
-            UNDERAVSNITT,
-        }
-    }
 }

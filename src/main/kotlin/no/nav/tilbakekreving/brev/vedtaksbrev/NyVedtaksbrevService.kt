@@ -14,6 +14,10 @@ import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler
 import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler.Companion.forPeriodeavsnitt
 import no.nav.tilbakekreving.breeeev.begrunnelse.VilkårsvurderingBegrunnelse
 import no.nav.tilbakekreving.breeeev.standardtekster.Bunntekst
+import no.nav.tilbakekreving.brev.entities.HovedavsnittEntity
+import no.nav.tilbakekreving.brev.entities.UnderavsnittEntity
+import no.nav.tilbakekreving.brev.entities.mapUnderavsnitt
+import no.nav.tilbakekreving.brev.entities.tilEntity
 import no.nav.tilbakekreving.brev.vedtaksbrev.BrevFormatterer.tilDto
 import no.nav.tilbakekreving.integrasjoner.pdfGen.PdfGenClient
 import no.nav.tilbakekreving.kontrakter.bruker.Språkkode
@@ -29,7 +33,6 @@ import no.nav.tilbakekreving.kontrakter.frontend.models.RotElementDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.RotElementUpdateItemDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.SignaturDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.StandardtekstDto
-import no.nav.tilbakekreving.kontrakter.frontend.models.UnderavsnittElementDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevDataDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevRedigerbareDataDto
 import no.nav.tilbakekreving.kontrakter.frontend.models.VedtaksbrevRedigerbareDataUpdateDto
@@ -143,7 +146,7 @@ class NyVedtaksbrevService(
         val (sistOppdatert, data) = vedtaksbrevDataRepository.oppdaterVedtaksbrevData(
             behandlingId,
             VedtaksbrevDataRepository.VedtaksbrevEntity(
-                hovedavsnitt = VedtaksbrevDataRepository.HovedavsnittEntity(
+                hovedavsnitt = HovedavsnittEntity(
                     underavsnitt = data.hovedavsnitt.underavsnitt.mapNotNull(::tilEntity),
                 ),
                 avsnitt = data.avsnitt.orEmpty().map {
@@ -164,7 +167,7 @@ class NyVedtaksbrevService(
     }
 
     fun mapHovedavsnitt(
-        data: VedtaksbrevDataRepository.HovedavsnittEntity,
+        data: HovedavsnittEntity,
         info: VedtaksbrevInfo,
     ): HovedavsnittDto {
         return HovedavsnittDto(
@@ -200,8 +203,8 @@ class NyVedtaksbrevService(
         )
     }
 
-    fun List<VedtaksbrevDataRepository.UnderavsnittEntity>.rentekst(): List<RotElementDto> {
-        return filter { it.type == VedtaksbrevDataRepository.UnderavsnittEntity.Type.RENTEKST }
+    fun List<UnderavsnittEntity>.rentekst(): List<RotElementDto> {
+        return filter { it.type == UnderavsnittEntity.Type.RENTEKST }
             .map(::mapUnderavsnitt)
     }
 
@@ -213,21 +216,6 @@ class NyVedtaksbrevService(
             .tilDto(meldingerTilSaksbehandler, entity.underavsnitt.map { RentekstElementDto(it) })
     }
 
-    fun mapUnderavsnitt(
-        avsnitt: VedtaksbrevDataRepository.UnderavsnittEntity,
-    ): RotElementDto {
-        return when (avsnitt.type) {
-            VedtaksbrevDataRepository.UnderavsnittEntity.Type.RENTEKST -> RentekstElementDto(
-                tekst = avsnitt.tekst!!,
-            )
-
-            VedtaksbrevDataRepository.UnderavsnittEntity.Type.UNDERAVSNITT -> UnderavsnittElementDto(
-                tittel = avsnitt.tittel!!,
-                underavsnitt = avsnitt.underavsnitt!!.map { RentekstElementDto(it.tekst!!) },
-            )
-        }
-    }
-
     fun lagVedtaksbrevDokument(brev: Brevdata<VedtaksbrevInfo>, behandlingId: UUID): Dokument {
         return Dokument(
             dokument = pdfGenClient.hentPdfForVedtak(hentVedtaksbrevData(behandlingId, brev, brev.data.beslutter)),
@@ -236,26 +224,6 @@ class NyVedtaksbrevService(
             tittel = brev.data.tittel,
             dokumenttype = null,
         )
-    }
-
-    private fun tilEntity(dto: RotElementUpdateItemDto): VedtaksbrevDataRepository.UnderavsnittEntity? {
-        return when (dto) {
-            is RentekstElementDto -> VedtaksbrevDataRepository.UnderavsnittEntity(
-                type = VedtaksbrevDataRepository.UnderavsnittEntity.Type.RENTEKST,
-                tittel = null,
-                tekst = dto.tekst,
-                underavsnitt = null,
-            )
-
-            is UnderavsnittElementDto -> VedtaksbrevDataRepository.UnderavsnittEntity(
-                type = VedtaksbrevDataRepository.UnderavsnittEntity.Type.UNDERAVSNITT,
-                tittel = dto.tittel,
-                tekst = null,
-                underavsnitt = dto.underavsnitt.mapNotNull(::tilEntity),
-            )
-
-            is PakrevdBegrunnelseDto, is PakrevdBegrunnelseUpdateItemDto -> null
-        }
     }
 
     fun tilPåkrevdBegrunnelseEntities(dto: RotElementUpdateItemDto) = when (dto) {
