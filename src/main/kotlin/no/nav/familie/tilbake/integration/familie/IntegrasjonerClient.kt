@@ -21,6 +21,7 @@ import no.nav.familie.tilbake.kontrakter.oppgave.OppgaveResponse
 import no.nav.familie.tilbake.kontrakter.oppgave.OpprettOppgaveRequest
 import no.nav.familie.tilbake.kontrakter.organisasjon.Organisasjon
 import no.nav.familie.tilbake.kontrakter.saksbehandler.Saksbehandler
+import no.nav.familie.tilbake.kontrakter.saksbehandler.SaksbehandlerRequest
 import no.nav.familie.tilbake.log.SecureLog
 import no.nav.tilbakekreving.integrasjoner.norg2.kontrakter.NavKontorEnhet
 import no.nav.tilbakekreving.kontrakter.ytelse.FagsystemDTO
@@ -58,10 +59,10 @@ class IntegrasjonerClient(
             .build()
             .toUri()
 
-    private fun hentSaksbehandlerUri(id: String) =
+    private fun hentSaksbehandlerUri() =
         UriComponentsBuilder
             .fromUri(integrasjonerConfig.integrasjonUri)
-            .pathSegment(IntegrasjonerConfig.PATH_SAKSBEHANDLER, id)
+            .pathSegment(IntegrasjonerConfig.PATH_SAKSBEHANDLER)
             .build()
             .toUri()
 
@@ -214,9 +215,10 @@ class IntegrasjonerClient(
             false
         }
 
-    fun hentSaksbehandler(id: String): Saksbehandler = getForEntity<Ressurs<Saksbehandler>>(
-        uri = hentSaksbehandlerUri(id),
-        endepunkt = hentSaksbehandlerUri("{id}").path,
+    fun hentSaksbehandler(id: String): Saksbehandler = postForEntity<Ressurs<Saksbehandler>>(
+        uri = hentSaksbehandlerUri(),
+        endepunkt = hentSaksbehandlerUri().path,
+        payload = SaksbehandlerRequest(navIdent = id),
     ).getDataOrThrow()
 
     fun opprettOppgave(opprettOppgave: OpprettOppgaveRequest): OppgaveResponse = postForEntity<Ressurs<OppgaveResponse>>(
