@@ -29,6 +29,8 @@ fun over4Rettsgebyr(): KanUnnlates4xRettsgebyrBuilder = KanUnnlates4xRettsgebyrB
 
 fun ingenReduksjon() = ReduksjonSærligeGrunnerBuilder(skalReduseres = false, reduksjon = 0)
 
+fun hundreProsentReduksjon() = ReduksjonSærligeGrunnerBuilder(skalReduseres = true, reduksjon = 100)
+
 val Int.prosentReduksjon get() = ReduksjonSærligeGrunnerBuilder(skalReduseres = true, reduksjon = this)
 
 fun ingenting(): BeløpIBeholdBuilder = BeløpIBeholdBuilder.Ingenting

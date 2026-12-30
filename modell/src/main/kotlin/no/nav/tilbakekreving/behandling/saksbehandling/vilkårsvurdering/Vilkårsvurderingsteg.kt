@@ -17,6 +17,7 @@ import no.nav.tilbakekreving.beregning.adapter.VilkårsvurdertPeriodeAdapter
 import no.nav.tilbakekreving.bigquery.AktsomhetsgradMapper
 import no.nav.tilbakekreving.breeeev.BegrunnetPeriode
 import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler
+import no.nav.tilbakekreving.breeeev.begrunnelse.VilkårsvurderingBegrunnelse
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.entities.DatoperiodeEntity
@@ -281,16 +282,22 @@ class Vilkårsvurderingsteg(
 
     fun vurdertePerioderForBrev(
         meldingerTilSaksbehandler: Set<MeldingTilSaksbehandler>,
+        kanUnnlates4xRettsgebyr: KanUnnlates4xRettsgebyr.KanUnnlates = KanUnnlates4xRettsgebyr.KanUnnlates.Usikkert,
     ): List<BegrunnetPeriode> {
         LoggerFactory.getLogger("vilkårsvurdering").info("Tilgjengelige periode id-er {}", vurderinger.map { "${it.id}=${it.periode().fom}-${it.periode().tom}" })
         return vurderinger
             .groupBy { it.vurdering.underliggendeVurdering() }
             .map { (vurdering, perioder) ->
                 val sammenslåttPeriode = perioder.map { it.periode() }.overordnet()
+                val påkrevdeVurderinger = vurdering.påkrevdeVurderinger()
                 BegrunnetPeriode(
                     id = perioder.single { it.vurdering == vurdering }.id,
                     periode = sammenslåttPeriode,
-                    påkrevdeVurderinger = vurdering.påkrevdeVurderinger(),
+                    påkrevdeVurderinger = if (vurdering is NivåAvForståelse.GodTro && kanUnnlates4xRettsgebyr == KanUnnlates4xRettsgebyr.KanUnnlates.Nei) {
+                        påkrevdeVurderinger - VilkårsvurderingBegrunnelse.SKAL_IKKE_UNNLATES_4_RETTSGEBYR
+                    } else {
+                        påkrevdeVurderinger
+                    },
                     meldingerTilSaksbehandler = meldingerTilSaksbehandler,
                 )
             }

@@ -500,7 +500,10 @@ class Behandling internal constructor(
     )
 
     internal fun vurdertePerioderForBrev(): List<BegrunnetPeriode> {
-        return vilkårsvurderingsteg.vurdertePerioderForBrev(steg().flatMap { it.meldingerTilSaksbehandler() }.toSet())
+        return vilkårsvurderingsteg.vurdertePerioderForBrev(
+            meldingerTilSaksbehandler = steg().flatMap { it.meldingerTilSaksbehandler() }.toSet(),
+            kanUnnlates4xRettsgebyr = faktasteg.erUnder4xRettsgebyr(kravgrunnlag.entry),
+        )
     }
 
     internal fun brevSignatur(): Signatur = Signatur(

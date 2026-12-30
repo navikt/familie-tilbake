@@ -84,7 +84,7 @@ sealed interface KanUnnlates4xRettsgebyr {
 
         private fun fellesVurderinger(): Set<VilkårsvurderingBegrunnelse> = setOf(VilkårsvurderingBegrunnelse.SKAL_IKKE_UNNLATES_4_RETTSGEBYR) + reduksjonMomenter.påkrevdeVurderinger()
 
-        override fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse> = setOf(VilkårsvurderingBegrunnelse.TILBAKEKREVES) + fellesVurderinger()
+        override fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse> = setOf(reduksjon().tilbakekrevingsbegrunnelse()) + fellesVurderinger()
 
         override fun påkrevdeVurderingerGodTro(): Set<VilkårsvurderingBegrunnelse> = setOf(VilkårsvurderingBegrunnelse.GOD_TRO_BELØP_I_BEHOLD) + fellesVurderinger()
 
@@ -121,7 +121,7 @@ sealed interface KanUnnlates4xRettsgebyr {
 
         private fun fellesVurderinger(): Set<VilkårsvurderingBegrunnelse> = reduksjon.påkrevdeVurderinger()
 
-        override fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse> = setOf(VilkårsvurderingBegrunnelse.TILBAKEKREVES) + fellesVurderinger()
+        override fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse> = setOf(reduksjon().tilbakekrevingsbegrunnelse()) + fellesVurderinger()
 
         override fun påkrevdeVurderingerGodTro(): Set<VilkårsvurderingBegrunnelse> = setOf(VilkårsvurderingBegrunnelse.GOD_TRO_BELØP_I_BEHOLD) + fellesVurderinger()
 
@@ -208,4 +208,10 @@ sealed interface KanUnnlates4xRettsgebyr {
             Usikkert -> FaktaOmFeilutbetalingDto.Status4xRettsgebyret.USIKKER
         }
     }
+}
+
+private fun Reduksjon.tilbakekrevingsbegrunnelse(): VilkårsvurderingBegrunnelse = if (andelTilbakekreves?.signum() == 0) {
+    VilkårsvurderingBegrunnelse.INGEN_TILBAKEKREVING
+} else {
+    VilkårsvurderingBegrunnelse.TILBAKEKREVES
 }
