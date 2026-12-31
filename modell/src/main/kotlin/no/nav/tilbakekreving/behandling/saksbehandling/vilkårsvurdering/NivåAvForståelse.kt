@@ -223,6 +223,14 @@ interface NivåAvForståelse : ForårsaketAvBruker.Nei {
 
         override fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse> = beløpIBehold.påkrevdeVurderinger()
 
+        override fun påkrevdeVurderingerForBrev(kanUnnlates4xRettsgebyr: KanUnnlates4xRettsgebyr.KanUnnlates): Set<VilkårsvurderingBegrunnelse> {
+            val begrunnelser = påkrevdeVurderinger()
+            return when (kanUnnlates4xRettsgebyr) {
+                KanUnnlates4xRettsgebyr.KanUnnlates.Nei -> begrunnelser - VilkårsvurderingBegrunnelse.SKAL_IKKE_UNNLATES_4_RETTSGEBYR
+                else -> begrunnelser
+            }
+        }
+
         override fun tilEntity(periodeRef: UUID): AktsomhetsvurderingEntity {
             return AktsomhetsvurderingEntity(
                 vurderingType = VurderingType.IKKE_FORÅRSAKET_AV_BRUKER_GOD_TRO,

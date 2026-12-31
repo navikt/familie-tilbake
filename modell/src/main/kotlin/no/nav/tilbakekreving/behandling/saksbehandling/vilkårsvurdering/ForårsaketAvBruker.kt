@@ -33,6 +33,8 @@ interface ForårsaketAvBruker {
 
     fun påkrevdeVurderinger(): Set<VilkårsvurderingBegrunnelse>
 
+    fun påkrevdeVurderingerForBrev(kanUnnlates4xRettsgebyr: KanUnnlates4xRettsgebyr.KanUnnlates): Set<VilkårsvurderingBegrunnelse> = påkrevdeVurderinger()
+
     sealed interface Ja : ForårsaketAvBruker
 
     sealed interface Nei : ForårsaketAvBruker

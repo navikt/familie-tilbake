@@ -17,7 +17,6 @@ import no.nav.tilbakekreving.beregning.adapter.VilkårsvurdertPeriodeAdapter
 import no.nav.tilbakekreving.bigquery.AktsomhetsgradMapper
 import no.nav.tilbakekreving.breeeev.BegrunnetPeriode
 import no.nav.tilbakekreving.breeeev.begrunnelse.MeldingTilSaksbehandler
-import no.nav.tilbakekreving.breeeev.begrunnelse.VilkårsvurderingBegrunnelse
 import no.nav.tilbakekreving.breeeev.standardtekster.HjemmelForTilbakekreving
 import no.nav.tilbakekreving.eksternfagsak.EksternFagsakRevurdering
 import no.nav.tilbakekreving.entities.DatoperiodeEntity
@@ -289,15 +288,10 @@ class Vilkårsvurderingsteg(
             .groupBy { it.vurdering.underliggendeVurdering() }
             .map { (vurdering, perioder) ->
                 val sammenslåttPeriode = perioder.map { it.periode() }.overordnet()
-                val påkrevdeVurderinger = vurdering.påkrevdeVurderinger()
                 BegrunnetPeriode(
                     id = perioder.single { it.vurdering == vurdering }.id,
                     periode = sammenslåttPeriode,
-                    påkrevdeVurderinger = if (vurdering is NivåAvForståelse.GodTro && kanUnnlates4xRettsgebyr == KanUnnlates4xRettsgebyr.KanUnnlates.Nei) {
-                        påkrevdeVurderinger - VilkårsvurderingBegrunnelse.SKAL_IKKE_UNNLATES_4_RETTSGEBYR
-                    } else {
-                        påkrevdeVurderinger
-                    },
+                    påkrevdeVurderinger = vurdering.påkrevdeVurderingerForBrev(kanUnnlates4xRettsgebyr),
                     meldingerTilSaksbehandler = meldingerTilSaksbehandler,
                 )
             }
